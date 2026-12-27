@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CashBridge" />
+  <title>CashBridge — Lending & Borrower Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-active { background: #4f46e5; color: #fff; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION -->
+  <header class="bg-gradient-to-r from-indigo-700 via-violet-700 to-teal-600 text-white shadow-lg sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('borrower')">
+        <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center font-extrabold text-xl shadow">CB</div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">CashBridge</h1>
+          <p class="text-xs text-indigo-100">Lending POS & Borrower Portal</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openInstallModal()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span>📲</span><span>Get App</span>
+        </button>
+        <button id="nav-borrower-btn" onclick="switchView('borrower')" class="px-3.5 py-2 rounded-xl bg-white text-indigo-700 text-xs sm:text-sm font-bold shadow transition">
+          Borrower Portal
+        </button>
+        <button id="nav-admin-btn" onclick="switchView('admin')" class="px-3.5 py-2 rounded-xl bg-slate-900/40 hover:bg-slate-900/60 border border-white/20 text-white text-xs sm:text-sm font-bold transition">
+          Admin POS
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-2xl border border-slate-700"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+
+    <!-- ===================== BORROWER PORTAL ===================== -->
+    <section id="view-borrower" class="fade-in">
+      <!-- Borrower Auth View -->
+      <div id="borrower-auth-wrap" class="max-w-lg mx-auto">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+          <div class="flex border-b border-slate-200 bg-slate-50">
+            <button id="auth-tab-login" onclick="switchAuthTab('login')" class="flex-1 py-3.5 text-sm font-bold text-indigo-700 bg-white border-b-2 border-indigo-600">Sign In</button>
+            <button id="auth-tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-3.5 text-sm font-bold text-slate-500 hover:text-slate-800">Create Account</button>
+          </div>
+
+          <!-- Login Form -->
+          <form id="borrower-login-form" onsubmit="handleBorrowerLogin(event)" class="p-6 space-y-4">
+            <div class="text-center mb-2">
+              <h2 class="text-xl font-extrabold text-slate-900">Welcome to CashBridge</h2>
+              <p class="text-xs text-slate-500 mt-1">Sign in to check your loans, schedules, and notifications.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Phone Number or Email</label>
+              <input id="login-identifier" type="text" required placeholder="09XXXXXXXXX or email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+              <input id="login-password" type="password" required placeholder="Enter password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg transition">
+              Sign In to Dashboard
+            </button>
+            <button type="button" onclick="openDemoBorrower()" class="hidden w-full py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold text-xs transition">
+              Open Borrower Dashboard (Preview)
+            </button>
+          </form>
+
+          <!-- Signup Form -->
+          <form id="borrower-signup-form" onsubmit="handleBorrowerSignup(event)" class="p-6 space-y-3.5 hidden">
+            <div class="text-center mb-1">
+              <h2 class="text-xl font-extrabold text-slate-900">Create Borrower Account</h2>
+              <p class="text-xs text-slate-500">Complete your profile with a valid ID & selfie for verification.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Full Name</label>
+                <input id="su-name" type="text" required placeholder="Juan Dela Cruz" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Phone Number</label>
+                <input id="su-phone" type="tel" required placeholder="09171234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Email (optional)</label>
+                <input id="su-email" type="email" placeholder="juan@email.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                <input id="su-password" type="password" required placeholder="Create password" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Government ID Type</label>
+              <select id="su-id-type" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="SSS">SSS</option>
+                <option value="Pag-IBIG">Pag-IBIG</option>
+                <option value="PhilHealth">PhilHealth</option>
+                <option value="Driver's License">Driver's License</option>
+                <option value="Passport">Passport</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Upload Government ID</label>
+                <input id="su-id-file" type="file" accept="image/*" required class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Upload Selfie</label>
+                <input id="su-selfie-file" type="file" accept="image/*" required class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-teal-50 file:text-teal-700 file:font-semibold" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-lg transition">
+              Submit Registration
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Borrower Dashboard View -->
+      <div id="borrower-dash-wrap" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="bd-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">Borrower Dashboard</h2>
+              <span id="bd-status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Pending</span>
+            </div>
+            <p id="bd-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="openHelpModal()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow transition">
+              💬 Need Help?
+            </button>
+            <button onclick="logoutBorrower()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+              Logout
+            </button>
+          </div>
+        </div>
+
+        <!-- Due Alerts & Admin Notifications -->
+        <div id="bd-alerts" class="space-y-3"></div>
+        <div id="bd-admin-notifs" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 hidden">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">🔔 Notifications from Admin</h3>
+            <button onclick="clearBorrowerNotifs()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Clear All</button>
+          </div>
+          <div id="bd-admin-notifs-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Borrower Pending Verification Banner -->
+        <div id="bd-pending-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 text-amber-900 text-sm font-medium">
+          ⏳ <strong>Pending Verification:</strong> Your account is awaiting Admin approval before you can receive loan disbursements.
+        </div>
+
+        <!-- Apply for Loan & Active Offers -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-1 bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
+            <h3 class="font-extrabold text-slate-900 text-base">Apply for a Loan</h3>
+            <form id="borrower-apply-form" onsubmit="handleLoanApplication(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Loan Amount (₱)</label>
+                <input id="app-amount" type="number" min="500" step="100" required placeholder="e.g. 5000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Interest Tier</label>
+                <select id="app-rate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="7">7% Gold</option>
+                  <option value="8">8% Silver</option>
+                  <option value="9">9% Premium</option>
+                  <option value="10" selected>10% Starter</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Preferred Term (Months)</label>
+                <select id="app-term" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="1">1 Month (2 Quincenas)</option>
+                  <option value="2">2 Months (4 Quincenas)</option>
+                  <option value="3" selected>3 Months (6 Quincenas)</option>
+                  <option value="6">6 Months (12 Quincenas)</option>
+                  <option value="12">12 Months (24 Quincenas)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">GCash Number</label>
+                <input id="app-gcash" type="tel" required placeholder="09XXXXXXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+                Submit Application
+              </button>
+            </form>
+            <div id="bd-wait-banner" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-semibold">
+              ✅ Application submitted! <strong>Wait for Approval</strong> from Admin.
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 space-y-6">
+            <!-- My Applications / Offers -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+              <h3 class="font-extrabold text-slate-900 text-base mb-3">My Applications & Offers</h3>
+              <div id="bd-apps-list" class="space-y-3 text-sm text-slate-600">No applications yet.</div>
+            </div>
+
+            <!-- My Loans -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+              <h3 class="font-extrabold text-slate-900 text-base mb-3">My Loans & Due Dates</h3>
+              <div id="bd-loans-list" class="space-y-3 text-sm text-slate-600">No active loans.</div>
+            </div>
+
+            <!-- My Schedule -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+              <h3 class="font-extrabold text-slate-900 text-base mb-3">My Schedule of Payments</h3>
+              <div id="bd-schedule-list" class="overflow-x-auto text-sm text-slate-600">No payment schedule yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ADMIN PIN GATE ===================== -->
+    <section id="view-admin-pin" class="hidden max-w-sm mx-auto fade-in">
+      <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 text-center space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 font-extrabold text-xl mx-auto flex items-center justify-center">🔒</div>
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Admin POS Access</h2>
+          <p class="text-xs text-slate-500 mt-1">Enter your Admin PIN (default: <strong>1234</strong>)</p>
+        </div>
+        <form onsubmit="verifyAdminPin(event)" class="space-y-3">
+          <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" required class="w-full text-center tracking-widest text-lg font-bold px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">Unlock Admin POS</button>
+        </form>
+        <button onclick="switchView('borrower')" class="text-xs font-semibold text-slate-500 hover:text-slate-800">← Back to Borrower Portal</button>
+      </div>
+    </section>
+
+    <!-- ===================== ADMIN POS DASHBOARD ===================== -->
+    <section id="view-admin" class="hidden space-y-5 fade-in">
+      <!-- Admin Header Bar -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Admin Loan POS</h2>
+          <p class="text-xs text-slate-500">Manage capital, disbursements, approvals, forecasts, and due reminders.</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="openChangePinModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Change PIN</button>
+          <button id="save-all-btn" onclick="saveAllWithSpinner()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow transition">Save All Changes</button>
+          <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Logout</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase">Total Capital (₱)</p>
+            <p id="kpi-capital" class="text-2xl font-extrabold text-slate-900 mt-1">₱0.00</p>
+          </div>
+          <button onclick="openEditAmountModal('capital')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Edit</button>
+        </div>
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase">Money On Hand (GCash)</p>
+            <p id="kpi-onhand" class="text-2xl font-extrabold text-teal-700 mt-1">₱0.00</p>
+            <p class="text-[11px] text-slate-400">Auto-calculated · Editable</p>
+          </div>
+          <button onclick="openEditAmountModal('onhand')" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold">Edit</button>
+        </div>
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+          <p class="text-xs font-bold text-slate-500 uppercase">Total Collected</p>
+          <p id="kpi-collected" class="text-2xl font-extrabold text-indigo-700 mt-1">₱0.00</p>
+          <p id="kpi-active-count" class="text-[11px] text-slate-400 mt-0.5">0 active loans</p>
+        </div>
+      </div>
+
+      <!-- Admin Notifications from Borrowers -->
+      <div id="admin-borrower-notifs-card" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">📩 Notifications from Borrowers</h3>
+          <button onclick="clearAdminBorrowerNotifs()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Clear All</button>
+        </div>
+        <div id="admin-borrower-notifs-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Department Tabs -->
+      <div class="flex gap-2 overflow-x-auto pb-1 no-print">
+        <button data-tab="pos" onclick="switchAdminTab('pos')" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white border border-slate-200 text-slate-700 tab-active">POS & Loans</button>
+        <button data-tab="forecast" onclick="switchAdminTab('forecast')" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white border border-slate-200 text-slate-700">Sales Forecast</button>
+        <button data-tab="ledger" onclick="switchAdminTab('ledger')" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white border border-slate-200 text-slate-700">Financial Ledger</button>
+        <button data-tab="approvals" onclick="switchAdminTab('approvals')" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white border border-slate-200 text-slate-700">Borrower Approvals</button>
+        <button data-tab="due" onclick="switchAdminTab('due')" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white border border-slate-200 text-slate-700">Due & Overdue Monitor</button>
+        <button data-tab="metrics" onclick="switchAdminTab('metrics')" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white border border-slate-200 text-slate-700">Growth & Metrics</button>
+        <button data-tab="borrowers" onclick="switchAdminTab('borrowers')" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white border border-slate-200 text-slate-700">Borrower Records</button>
+      </div>
+
+      <!-- TAB: POS & LOANS -->
+      <div id="tab-pos" class="admin-tab-panel space-y-5">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="font-extrabold text-slate-900 text-base">Quick Loan Disbursement POS</h3>
+            <button onclick="exportDepartmentExcel('pos')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
+          </div>
+          <form onsubmit="handleDisburseLoan(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Borrower</label>
+              <select id="pos-borrower" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Amount (₱)</label>
+              <input id="pos-amount" type="number" min="100" step="100" required oninput="updatePosPreview()" placeholder="5000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Interest Tier</label>
+              <select id="pos-rate" onchange="updatePosPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="7">7% Gold</option>
+                <option value="8">8% Silver</option>
+                <option value="9">9% Premium</option>
+                <option value="10" selected>10% Starter</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Term (Months)</label>
+              <select id="pos-term" onchange="updatePosPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="1">1 Month (2 Quincenas)</option>
+                <option value="2">2 Months (4 Quincenas)</option>
+                <option value="3" selected>3 Months (6 Quincenas)</option>
+                <option value="6">6 Months (12 Quincenas)</option>
+                <option value="12">12 Months (24 Quincenas)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Start Date</label>
+              <input id="pos-start-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">Disburse Loan</button>
+            </div>
+          </form>
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            <button type="button" onclick="setPosAmount(1000)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">₱1,000</button>
+            <button type="button" onclick="setPosAmount(2000)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">₱2,000</button>
+            <button type="button" onclick="setPosAmount(5000)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">₱5,000</button>
+            <button type="button" onclick="setPosAmount(10000)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">₱10,000</button>
+            <button type="button" onclick="setPosAmount(20000)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">₱20,000</button>
+            <button type="button" onclick="setPosAmount(50000)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">₱50,000</button>
+          </div>
+          <p id="pos-preview" class="text-xs font-semibold text-indigo-700 mt-3"></p>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+          <h3 class="font-extrabold text-slate-900 text-base mb-3">Active Loans (Grouped by Interest Tier)</h3>
+          <div id="pos-loans-grouped" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- TAB: SALES FORECAST -->
+      <div id="tab-forecast" class="admin-tab-panel hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-extrabold text-slate-900 text-base">Sales Forecast by Interest Tier</h3>
+          <button onclick="exportDepartmentExcel('forecast')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
+        </div>
+        <div id="forecast-content" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- TAB: FINANCIAL LEDGER -->
+      <div id="tab-ledger" class="admin-tab-panel hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-extrabold text-slate-900 text-base">Financial Ledger</h3>
+          <div class="flex gap-2">
+            <button onclick="exportLedgerCSV()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold">Export CSV</button>
+            <button onclick="exportDepartmentExcel('ledger')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
+          </div>
+        </div>
+        <div id="ledger-table-wrap" class="overflow-x-auto"></div>
+      </div>
+
+      <!-- TAB: BORROWER APPROVALS -->
+      <div id="tab-approvals" class="admin-tab-panel hidden space-y-5">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-extrabold text-slate-900 text-base">Pending Borrower Accounts & Loan Applications</h3>
+            <button onclick="exportDepartmentExcel('approvals')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
+          </div>
+          <div id="approvals-accounts" class="space-y-3 mb-6"></div>
+          <h4 class="font-bold text-slate-800 text-sm mb-2">Loan Applications</h4>
+          <div id="approvals-loans" class="space-y-3"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+          <h3 class="font-extrabold text-slate-900 text-base mb-3">Borrower Help & Concerns (Support Desk)</h3>
+          <div id="approvals-tickets" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB: DUE & OVERDUE MONITOR -->
+      <div id="tab-due" class="admin-tab-panel hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-extrabold text-slate-900 text-base">Due & Overdue Monitor (By Interest Tier)</h3>
+          <button onclick="exportDepartmentExcel('due')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
+        </div>
+        <div id="due-monitor-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- TAB: GROWTH & METRICS -->
+      <div id="tab-metrics" class="admin-tab-panel hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-extrabold text-slate-900 text-base">Growth & Metrics</h3>
+          <button onclick="exportDepartmentExcel('metrics')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
+        </div>
+        <div id="metrics-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- TAB: BORROWER RECORDS -->
+      <div id="tab-borrowers" class="admin-tab-panel hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-extrabold text-slate-900 text-base">Borrower Records</h3>
+          <div class="flex gap-2">
+            <button onclick="openCreateBorrowerModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">+ Create Borrower</button>
+            <button onclick="exportDepartmentExcel('borrowers')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
+          </div>
+        </div>
+        <div id="borrowers-grouped" class="space-y-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== MODALS ===================== -->
+  <!-- Edit Amount Modal -->
+  <div id="modal-edit-amount" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 id="edit-amount-title" class="font-extrabold text-slate-900 text-lg">Edit Amount</h3>
+      <input id="edit-amount-input" type="number" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base font-bold" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-edit-amount')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+        <button onclick="saveEditAmount()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="modal-confirm-delete" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="font-extrabold text-slate-900 text-lg">Confirm Delete</h3>
+      <p id="confirm-delete-msg" class="text-sm text-slate-600">Are you sure you want to delete this item?</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-confirm-delete')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+        <button id="confirm-delete-btn" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pay Loan Modal -->
+  <div id="modal-pay" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="font-extrabold text-slate-900 text-lg">Record Payment</h3>
+      <p id="pay-modal-info" class="text-xs text-slate-600"></p>
+      <input id="pay-modal-amount" type="number" step="0.01" min="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base font-bold" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-pay')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+        <button onclick="confirmPayLoan()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-bold">Save Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schedule Modal -->
+  <div id="modal-schedule" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="schedule-modal-title" class="font-extrabold text-slate-900 text-lg">Payment Schedule</h3>
+        <button onclick="closeModal('modal-schedule')" class="px-3 py-1 rounded-lg bg-slate-100 text-xs font-bold">Close</button>
+      </div>
+      <div id="schedule-modal-body" class="overflow-x-auto"></div>
+    </div>
+  </div>
+
+  <!-- Create Borrower Modal (Admin) -->
+  <div id="modal-create-borrower" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <form onsubmit="handleAdminCreateBorrower(event)" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="font-extrabold text-slate-900 text-lg">Create Borrower Account</h3>
+      <input id="cb-name" type="text" required placeholder="Full Name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <input id="cb-phone" type="tel" required placeholder="Phone Number (09...)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <input id="cb-email" type="email" placeholder="Email (optional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <input id="cb-password" type="password" required placeholder="Password" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <select id="cb-tier" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+        <option value="7">7% Gold</option>
+        <option value="8">8% Silver</option>
+        <option value="9">9% Premium</option>
+        <option value="10" selected>10% Starter</option>
+      </select>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-create-borrower')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Create Account</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Need Help Modal (Borrower) -->
+  <div id="modal-help" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <form onsubmit="handleSubmitHelp(event)" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="font-extrabold text-slate-900 text-lg">Need Help or Have a Concern?</h3>
+      <select id="help-topic" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+        <option value="Payment Concern">Payment Concern</option>
+        <option value="Loan Application">Loan Application</option>
+        <option value="Due Date Request">Due Date Request</option>
+        <option value="Account Issue">Account Issue</option>
+        <option value="Other">Other</option>
+      </select>
+      <textarea id="help-message" rows="4" required placeholder="Describe your concern so Admin can assist you..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-help')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-bold">Send to Admin</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Reply Ticket Modal (Admin) -->
+  <div id="modal-reply-ticket" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <form onsubmit="submitReplyTicket(event)" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="font-extrabold text-slate-900 text-lg">Reply to Borrower</h3>
+      <textarea id="reply-ticket-text" rows="3" required placeholder="Type your reply..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-reply-ticket')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Send Reply</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Change PIN Modal -->
+  <div id="modal-change-pin" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <form onsubmit="handleChangePin(event)" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="font-extrabold text-slate-900 text-lg">Change Admin PIN</h3>
+      <input id="new-pin-input" type="password" inputmode="numeric" minlength="4" required placeholder="New PIN (min 4 digits)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-change-pin')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Update PIN</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Install App Modal -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="font-extrabold text-slate-900 text-lg">Install CashBridge Free</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        <strong>Android (Chrome):</strong> Tap the <strong>⋮ Menu</strong> button and choose <strong>Add to Home screen</strong> or <strong>Install app</strong>.<br /><br />
+        <strong>iOS (Safari):</strong> Tap the <strong>Share</strong> icon and choose <strong>Add to Home Screen</strong>.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('install-modal')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cashbridge_pos_v2';
+    const TIERS = [7, 8, 9, 10];
+    let adminUnlocked = false;
+    let currentBorrowerId = null;
+    let currentEditAmountType = 'capital';
+    let currentPayLoanId = null;
+    let currentReplyTicketId = null;
+    let pendingDeleteCallback = null;
+
+    function uid(prefix = 'ID') {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const tz = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - tz).toISOString().slice(0, 10);
+    }
+
+    function addDaysISO(baseISO, days) {
+      const d = new Date((baseISO || todayISO()) + 'T00:00:00');
+      d.setDate(d.getDate() + Number(days || 0));
+      const tz = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - tz).toISOString().slice(0, 10);
+    }
+
+    function diffDaysFromToday(isoDate) {
+      const t = new Date(todayISO() + 'T00:00:00');
+      const d = new Date(isoDate + 'T00:00:00');
+      return Math.round((d - t) / 86400000);
+    }
+
+    function money(n) {
+      return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getInterestTierLabel(rate) {
+      const r = Number(rate || 10);
+      if (r === 7) return '7% Gold';
+      if (r === 8) return '8% Silver';
+      if (r === 9) return '9% Premium';
+      return '10% Starter';
+    }
+
+    function defaultDB() {
+      return {
+        pin: '1234',
+        capital: 0,
+        onHandOffset: 0,
+        borrowers: [],
+        applications: [],
+        loans: [],
+        ledger: [],
+        notifications: [],
+        adminNotifications: [],
+        tickets: []
+      };
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultDB();
+        return Object.assign(defaultDB(), JSON.parse(raw));
+      } catch (e) {
+        return defaultDB();
+      }
+    }
+
+    let db = loadDB();
+
+    function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {
+        showToast('Storage limit reached. Try smaller ID/Selfie images.');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openInstallModal() {
+      document.getElementById('install-modal').classList.remove('hidden');
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function generateQuincenas(principal, rate, termMonths, startDate) {
+      const p = Number(principal || 0);
+      const r = Number(rate || 10);
+      const total = Number((p * (1 + r / 100)).toFixed(2));
+      const count = Math.max(1, Number(termMonths || 1) * 2);
+      const perQ = Number((total / count).toFixed(2));
+      const schedule = [];
+      let running = 0;
+      for (let i = 1; i <= count; i++) {
+        const amt = i === count ? Number((total - running).toFixed(2)) : perQ;
+        running = Number((running + amt).toFixed(2));
+        schedule.push({
+          id: uid('SC'),
+          dueDate: addDaysISO(startDate || todayISO(), i * 15),
+          amount: amt,
+          status: 'Unpaid',
+          ledgerId: null
+        });
+      }
+      return { total, schedule };
+    }
+
+    function recalcLoanBalance(loan) {
+      if (!loan) return;
+      const paid = db.ledger
+        .filter(x => x.loanId === loan.id && x.type === 'Payment')
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+      loan.balance = Math.max(0, Number((Number(loan.total || 0) - paid).toFixed(2)));
+      loan.status = loan.balance <= 0.01 ? 'Paid' : 'Active';
+    }
+
+    function getAutoOnHand() {
+      const collected = db.ledger.filter(x => x.type === 'Payment').reduce((s, x) => s + Number(x.amount || 0), 0);
+      const disbursed = db.loans.reduce((s, x) => s + Number(x.principal || 0), 0);
+      return Number(db.capital || 0) + collected - disbursed + Number(db.onHandOffset || 0);
+    }
+
+    function updateHeaderAccess() {
+      const adminBtn = document.getElementById('nav-admin-btn');
+      if (!adminBtn) return;
+      const hideAdmin = !!currentBorrowerId && !adminUnlocked;
+      adminBtn.classList.toggle('hidden', hideAdmin);
+    }
+
+    function switchView(view) {
+      if (view === 'admin' && currentBorrowerId && !adminUnlocked) {
+        showToast('Borrowers do not have access to Admin POS.');
+        return;
+      }
+      document.getElementById('view-borrower').classList.toggle('hidden', view !== 'borrower');
+      document.getElementById('view-admin-pin').classList.toggle('hidden', view !== 'admin' || adminUnlocked);
+      document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin' || !adminUnlocked);
+      if (view === 'admin' && adminUnlocked) renderAllAdmin();
+      if (view === 'borrower') renderBorrowerView();
+      updateHeaderAccess();
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('borrower-login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('borrower-signup-form').classList.toggle('hidden', isLogin);
+      document.getElementById('auth-tab-login').className = isLogin
+        ? 'flex-1 py-3.5 text-sm font-bold text-indigo-700 bg-white border-b-2 border-indigo-600'
+        : 'flex-1 py-3.5 text-sm font-bold text-slate-500 hover:text-slate-800';
+      document.getElementById('auth-tab-signup').className = !isLogin
+        ? 'flex-1 py-3.5 text-sm font-bold text-indigo-700 bg-white border-b-2 border-indigo-600'
+        : 'flex-1 py-3.5 text-sm font-bold text-slate-500 hover:text-slate-800';
+    }
+
+    async function handleBorrowerSignup(e) {
+      e.preventDefault();
+      const name = document.getElementById('su-name').value.trim();
+      const phone = document.getElementById('su-phone').value.trim();
+      const email = document.getElementById('su-email').value.trim();
+      const password = document.getElementById('su-password').value;
+      const idType = document.getElementById('su-id-type').value;
+      const idFile = document.getElementById('su-id-file').files[0];
+      const selfieFile = document.getElementById('su-selfie-file').files[0];
+      const idData = await readFileAsDataURL(idFile);
+      const selfieData = await readFileAsDataURL(selfieFile);
+
+      const b = {
+        id: uid('BR'),
+        name, phone, email, password,
+        idType, idData, selfieData,
+        tier: 10,
+        status: 'Pending',
+        createdAt: todayISO()
+      };
+      db.borrowers.push(b);
+      saveDB();
+      currentBorrowerId = b.id;
+      e.target.reset();
+      showToast('Account created! Pending Admin verification.');
+      renderBorrowerView();
+      updateHeaderAccess();
+    }
+
+    function handleBorrowerLogin(e) {
+      e.preventDefault();
+      const idf = document.getElementById('login-identifier').value.trim().toLowerCase();
+      const pw = document.getElementById('login-password').value;
+      const b = db.borrowers.find(x => (x.phone.toLowerCase() === idf || (x.email || '').toLowerCase() === idf) && x.password === pw);
+      if (!b) {
+        showToast('Invalid phone/email or password.');
+        return;
+      }
+      currentBorrowerId = b.id;
+      renderBorrowerView();
+      updateHeaderAccess();
+    }
+
+    function openDemoBorrower() {
+      let demo = db.borrowers.find(x => x.phone === '09170000000');
+      if (!demo) {
+        demo = {
+          id: uid('BR'), name: 'Demo Borrower', phone: '09170000000', email: 'demo@cashbridge.ph',
+          password: 'demo', idType: 'SSS', idData: '', selfieData: '', tier: 10, status: 'Approved', createdAt: todayISO()
+        };
+        db.borrowers.push(demo);
+        saveDB();
+      }
+      currentBorrowerId = demo.id;
+      renderBorrowerView();
+      updateHeaderAccess();
+    }
+
+    function logoutBorrower() {
+      currentBorrowerId = null;
+      document.getElementById('login-password').value = '';
+      renderBorrowerView();
+      updateHeaderAccess();
+      showToast('Logged out safely.');
+    }
+
+    function renderBorrowerView() {
+      const authWrap = document.getElementById('borrower-auth-wrap');
+      const dashWrap = document.getElementById('borrower-dash-wrap');
+      const b = db.borrowers.find(x => x.id === currentBorrowerId);
+      if (!b) {
+        authWrap.classList.remove('hidden');
+        dashWrap.classList.add('hidden');
+        return;
+      }
+      authWrap.classList.add('hidden');
+      dashWrap.classList.remove('hidden');
+      document.getElementById('bd-title').textContent = `${b.name} — Dashboard`;
+      document.getElementById('bd-subtitle').textContent = `${b.phone} · Tier: ${getInterestTierLabel(b.tier)}`;
+      const badge = document.getElementById('bd-status-badge');
+      badge.textContent = b.status;
+      badge.className = b.status === 'Approved'
+        ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
+        : 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      document.getElementById('bd-pending-banner').classList.toggle('hidden', b.status === 'Approved');
+
+      // Admin Notifications
+      const notifs = db.notifications.filter(n => n.borrowerId === b.id);
+      const notifsWrap = document.getElementById('bd-admin-notifs');
+      notifsWrap.classList.toggle('hidden', notifs.length === 0);
+      document.getElementById('bd-admin-notifs-list').innerHTML = notifs.map(n => `
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-indigo-900">${escapeHtml(n.title || 'Admin Reminder')}</p>
+            <p class="text-xs text-indigo-800 mt-0.5">${escapeHtml(n.message)}</p>
+          </div>
+          <button onclick="dismissBorrowerNotif('${n.id}')" class="text-xs font-bold text-indigo-600 hover:text-indigo-900">Dismiss</button>
+        </div>`).join('');
+
+      // Due Alerts
+      const myLoans = db.loans.filter(l => l.borrowerId === b.id && l.status === 'Active');
+      const alerts = [];
+      myLoans.forEach(l => {
+        (l.schedule || []).filter(s => s.status === 'Unpaid').forEach(s => {
+          const diff = diffDaysFromToday(s.dueDate);
+          if (diff < 0) alerts.push({ cls: 'bg-rose-50 border-rose-200 text-rose-900', text: `⚠️ OVERDUE (${s.dueDate}): ${money(s.amount)} due.` });
+          else if (diff === 0) alerts.push({ cls: 'bg-amber-50 border-amber-200 text-amber-900', text: `📅 DUE TODAY (${s.dueDate}): ${money(s.amount)}.` });
+          else if (diff === 1) alerts.push({ cls: 'bg-orange-50 border-orange-200 text-orange-900', text: `⏰ DUE TOMORROW (${s.dueDate}): ${money(s.amount)}.` });
+          else if (diff === 3) alerts.push({ cls: 'bg-sky-50 border-sky-200 text-sky-900', text: `🔔 DUE IN 3 DAYS (${s.dueDate}): ${money(s.amount)}.` });
+        });
+      });
+      document.getElementById('bd-alerts').innerHTML = alerts.map(a => `<div class="p-3.5 rounded-2xl border text-xs sm:text-sm font-semibold ${a.cls}">${a.text}</div>`).join('');
+
+      // Applications
+      const myApps = db.applications.filter(a => a.borrowerId === b.id);
+      document.getElementById('bd-apps-list').innerHTML = myApps.length === 0 ? 'No applications yet.' : myApps.map(a => `
+        <div class="p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900">${money(a.amount)} · ${getInterestTierLabel(a.rate)} · ${a.termMonths} mo(s)</p>
+            <p class="text-xs text-slate-500">GCash: ${escapeHtml(a.gcash)} · Status: <strong>${a.status}</strong></p>
+          </div>
+          ${a.status === 'Offered' ? `
+            <div class="flex gap-2">
+              <button onclick="borrowerAcceptOffer('${a.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">I Agree</button>
+              <button onclick="borrowerDeclineOffer('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">Decline</button>
+            </div>` : ''}
+        </div>`).join('');
+
+      // Loans
+      document.getElementById('bd-loans-list').innerHTML = myLoans.length === 0 ? 'No active loans.' : myLoans.map(l => `
+        <div class="p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900">${money(l.principal)} (${getInterestTierLabel(l.rate)})</p>
+            <p class="text-xs text-slate-500">Total: ${money(l.total)} · Balance: <strong class="text-rose-700">${money(l.balance)}</strong></p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${l.status}</span>
+        </div>`).join('');
+
+      // Schedule
+      const rows = [];
+      myLoans.forEach(l => (l.schedule || []).forEach(s => {
+        const diff = diffDaysFromToday(s.dueDate);
+        const tag = s.status === 'Paid' ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Paid</span>'
+          : diff < 0 ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">Overdue</span>'
+          : diff === 0 ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Due Today</span>'
+          : diff === 1 ? '<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">Due Tomorrow</span>'
+          : diff === 3 ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">Due in 3 Days</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">Unpaid</span>';
+        rows.push(`<tr class="border-t"><td class="py-2 pr-3">${s.dueDate}</td><td class="py-2 pr-3 font-semibold">${money(s.amount)}</td><td class="py-2">${tag}</td></tr>`);
+      }));
+      document.getElementById('bd-schedule-list').innerHTML = rows.length === 0 ? 'No payment schedule yet.' : `<table class="w-full text-left text-xs"><thead><tr class="text-slate-500"><th class="py-1.5 pr-3">Due Date</th><th class="py-1.5 pr-3">Amount</th><th class="py-1.5">Status</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    }
+
+    function handleLoanApplication(e) {
+      e.preventDefault();
+      const b = db.borrowers.find(x => x.id === currentBorrowerId);
+      if (!b) return;
+      const app = {
+        id: uid('AP'),
+        borrowerId: b.id,
+        borrowerName: b.name,
+        amount: Number(document.getElementById('app-amount').value),
+        rate: Number(document.getElementById('app-rate').value),
+        termMonths: Number(document.getElementById('app-term').value),
+        gcash: document.getElementById('app-gcash').value.trim(),
+        status: 'Pending',
+        createdAt: todayISO()
+      };
+      b.tier = app.rate;
+      db.applications.push(app);
+      saveDB();
+      document.getElementById('bd-wait-banner').classList.remove('hidden');
+      e.target.reset();
+      renderBorrowerView();
+      showToast('Application submitted! Wait for Approval.');
+    }
+
+    function borrowerAcceptOffer(appId) {
+      const a = db.applications.find(x => x.id === appId);
+      if (!a) return;
+      a.status = 'Accepted';
+      saveDB();
+      renderBorrowerView();
+      showToast('Offer accepted! Admin will disburse your loan.');
+    }
+
+    function borrowerDeclineOffer(appId) {
+      const a = db.applications.find(x => x.id === appId);
+      if (!a) return;
+      a.status = 'Declined';
+      saveDB();
+      renderBorrowerView();
+      showToast('Offer declined.');
+    }
+
+    function dismissBorrowerNotif(id) {
+      db.notifications = db.notifications.filter(n => n.id !== id);
+      saveDB();
+      renderBorrowerView();
+    }
+
+    function clearBorrowerNotifs() {
+      db.notifications = db.notifications.filter(n => n.borrowerId !== currentBorrowerId);
+      saveDB();
+      renderBorrowerView();
+    }
+
+    function openHelpModal() {
+      document.getElementById('modal-help').classList.remove('hidden');
+    }
+
+    function handleSubmitHelp(e) {
+      e.preventDefault();
+      const b = db.borrowers.find(x => x.id === currentBorrowerId);
+      if (!b) return;
+      const topic = document.getElementById('help-topic').value;
+      const message = document.getElementById('help-message').value.trim();
+      const ticket = { id: uid('TK'), borrowerId: b.id, borrowerName: b.name, phone: b.phone, topic, message, status: 'Open', reply: '', createdAt: todayISO() };
+      db.tickets.unshift(ticket);
+      db.adminNotifications.unshift({ id: uid('AN'), borrowerName: b.name, phone: b.phone, topic, message, ticketId: ticket.id, createdAt: todayISO() });
+      saveDB();
+      e.target.reset();
+      closeModal('modal-help');
+      showToast('Sent to Admin! We will assist you shortly.');
+    }
+
+    // ==================== ADMIN FUNCTIONS ====================
+    function verifyAdminPin(e) {
+      e.preventDefault();
+      const val = document.getElementById('admin-pin-input').value;
+      if (val === db.pin) {
+        adminUnlocked = true;
+        document.getElementById('admin-pin-input').value = '';
+        switchView('admin');
+        showToast('Admin POS unlocked.');
+      } else {
+        showToast('Incorrect PIN.');
+      }
+    }
+
+    function logoutAdmin() {
+      adminUnlocked = false;
+      document.getElementById('admin-pin-input').value = '';
+      switchView('borrower');
+      showToast('Admin logged out safely.');
+    }
+
+    function openChangePinModal() {
+      document.getElementById('modal-change-pin').classList.remove('hidden');
+    }
+
+    function handleChangePin(e) {
+      e.preventDefault();
+      db.pin = document.getElementById('new-pin-input').value.trim();
+      saveDB();
+      e.target.reset();
+      closeModal('modal-change-pin');
+      showToast('Admin PIN updated.');
+    }
+
+    function saveAllWithSpinner() {
+      const btn = document.getElementById('save-all-btn');
+      btn.textContent = 'Saving...';
+      saveDB();
+      setTimeout(() => { btn.textContent = 'Save All Changes'; showToast('All data saved.'); }, 350);
+    }
+
+    function openEditAmountModal(type) {
+      currentEditAmountType = type;
+      document.getElementById('edit-amount-title').textContent = type === 'capital' ? 'Edit Total Capital (₱)' : 'Edit Money On Hand (GCash)';
+      document.getElementById('edit-amount-input').value = type === 'capital' ? Number(db.capital || 0) : getAutoOnHand();
+      document.getElementById('modal-edit-amount').classList.remove('hidden');
+    }
+
+    function saveEditAmount() {
+      const val = Number(document.getElementById('edit-amount-input').value || 0);
+      if (currentEditAmountType === 'capital') {
+        db.capital = val;
+      } else {
+        const autoBase = getAutoOnHand() - Number(db.onHandOffset || 0);
+        db.onHandOffset = val - autoBase;
+      }
+      saveDB();
+      closeModal('modal-edit-amount');
+      renderAllAdmin();
+      showToast('Amount updated.');
+    }
+
+    function openConfirmDelete(msg, onConfirm) {
+      document.getElementById('confirm-delete-msg').textContent = msg;
+      pendingDeleteCallback = onConfirm;
+      document.getElementById('confirm-delete-btn').onclick = () => {
+        if (pendingDeleteCallback) pendingDeleteCallback();
+        closeModal('modal-confirm-delete');
+      };
+      document.getElementById('modal-confirm-delete').classList.remove('hidden');
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.admin-tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.toggle('tab-active', b.dataset.tab === tab));
+      renderAllAdmin();
+    }
+
+    function renderAllAdmin() {
+      const collected = db.ledger.filter(x => x.type === 'Payment').reduce((s, x) => s + Number(x.amount || 0), 0);
+      document.getElementById('kpi-capital').textContent = money(db.capital);
+      document.getElementById('kpi-onhand').textContent = money(getAutoOnHand());
+      document.getElementById('kpi-collected').textContent = money(collected);
+      document.getElementById('kpi-active-count').textContent = `${db.loans.filter(l => l.status === 'Active').length} active loans`;
+
+      renderAdminBorrowerNotifications();
+      renderPosTab();
+      renderForecastTab();
+      renderLedgerTab();
+      renderApprovalsTab();
+      renderDueMonitorTab();
+      renderMetricsTab();
+      renderBorrowersTab();
+    }
+
+    function renderAdminBorrowerNotifications() {
+      const card = document.getElementById('admin-borrower-notifs-card');
+      const list = document.getElementById('admin-borrower-notifs-list');
+      card.classList.toggle('hidden', db.adminNotifications.length === 0);
+      list.innerHTML = db.adminNotifications.map(n => `
+        <div class="p-3 rounded-2xl bg-teal-50 border border-teal-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-teal-900">${escapeHtml(n.borrowerName)} (${escapeHtml(n.phone)}) — ${escapeHtml(n.topic)}</p>
+            <p class="text-xs text-teal-800">${escapeHtml(n.message)}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="switchAdminTab('approvals')" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">Reply</button>
+            <button onclick="dismissAdminNotif('${n.id}')" class="px-2.5 py-1 rounded-lg bg-white text-slate-600 border text-xs font-bold">Dismiss</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function dismissAdminNotif(id) {
+      db.adminNotifications = db.adminNotifications.filter(n => n.id !== id);
+      saveDB();
+      renderAdminBorrowerNotifications();
+    }
+
+    function clearAdminBorrowerNotifs() {
+      db.adminNotifications = [];
+      saveDB();
+      renderAdminBorrowerNotifications();
+    }
+
+    function setPosAmount(val) {
+      document.getElementById('pos-amount').value = val;
+      updatePosPreview();
+    }
+
+    function updatePosPreview() {
+      const p = Number(document.getElementById('pos-amount').value || 0);
+      const r = Number(document.getElementById('pos-rate').value || 10);
+      const m = Number(document.getElementById('pos-term').value || 1);
+      if (!p) { document.getElementById('pos-preview').textContent = ''; return; }
+      const total = p * (1 + r / 100);
+      const q = m * 2;
+      document.getElementById('pos-preview').textContent = `Total: ${money(total)} · ${q} quincenas @ ${money(total / q)} each`;
+    }
+
+    function renderPosTab() {
+      const sel = document.getElementById('pos-borrower');
+      sel.innerHTML = db.borrowers.length === 0
+        ? '<option value="">No borrowers yet</option>'
+        : db.borrowers.map(b => `<option value="${b.id}">${escapeHtml(b.name)} (${escapeHtml(b.phone)})</option>`).join('');
+      const dateInput = document.getElementById('pos-start-date');
+      if (!dateInput.value) dateInput.value = todayISO();
+
+      const grouped = document.getElementById('pos-loans-grouped');
+      grouped.innerHTML = TIERS.map(rate => {
+        const items = db.loans.filter(l => Number(l.rate) === rate);
+        return `
+          <div class="border border-slate-200 rounded-2xl overflow-hidden">
+            <div class="bg-slate-50 px-4 py-2 font-bold text-xs text-slate-700">${getInterestTierLabel(rate)} (${items.length})</div>
+            <div class="p-3 space-y-2">
+              ${items.length === 0 ? '<p class="text-xs text-slate-400">No loans in this tier.</p>' : items.map(l => `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/70 border border-slate-100">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">${escapeHtml(l.borrowerName)} · ${money(l.principal)}</p>
+                    <p class="text-xs text-slate-500">Total: ${money(l.total)} · Balance: <strong class="text-rose-700">${money(l.balance)}</strong> · Start: ${l.startDate} · ${l.status}</p>
+                  </div>
+                  <div class="flex gap-1.5 flex-wrap">
+                    <button onclick="openPayModal('${l.id}')" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">Pay</button>
+                    <button onclick="openScheduleModal('${l.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">Schedule</button>
+                    <button onclick="deleteLoan('${l.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function handleDisburseLoan(e) {
+      e.preventDefault();
+      const bid = document.getElementById('pos-borrower').value;
+      const b = db.borrowers.find(x => x.id === bid);
+      if (!b) { showToast('Please create/select a borrower first.'); return; }
+      const principal = Number(document.getElementById('pos-amount').value);
+      const rate = Number(document.getElementById('pos-rate').value);
+      const termMonths = Number(document.getElementById('pos-term').value);
+      const startDate = document.getElementById('pos-start-date').value || todayISO();
+      const { total, schedule } = generateQuincenas(principal, rate, termMonths, startDate);
+      const loan = {
+        id: uid('LN'), borrowerId: b.id, borrowerName: b.name, phone: b.phone,
+        principal, rate, termMonths, total, balance: total, startDate, schedule, status: 'Active'
+      };
+      db.loans.unshift(loan);
+      db.ledger.unshift({ id: uid('LG'), loanId: loan.id, date: startDate, borrowerName: b.name, type: 'Disbursement', amount: principal, note: `${getInterestTierLabel(rate)} loan` });
+      saveDB();
+      document.getElementById('pos-amount').value = '';
+      updatePosPreview();
+      renderAllAdmin();
+      showToast(`Loan disbursed to ${b.name}.`);
+    }
+
+    function deleteLoan(loanId) {
+      openConfirmDelete('Delete this loan and its linked ledger entries?', () => {
+        db.loans = db.loans.filter(l => l.id !== loanId);
+        db.ledger = db.ledger.filter(x => x.loanId !== loanId);
+        saveDB();
+        renderAllAdmin();
+        showToast('Loan deleted.');
+      });
+    }
+
+    function openPayModal(loanId) {
+      const l = db.loans.find(x => x.id === loanId);
+      if (!l) return;
+      currentPayLoanId = loanId;
+      document.getElementById('pay-modal-info').textContent = `${l.borrowerName} · Remaining Balance: ${money(l.balance)}`;
+      document.getElementById('pay-modal-amount').value = l.balance;
+      document.getElementById('modal-pay').classList.remove('hidden');
+    }
+
+    function confirmPayLoan() {
+      const l = db.loans.find(x => x.id === currentPayLoanId);
+      const amt = Number(document.getElementById('pay-modal-amount').value || 0);
+      if (!l || amt <= 0) return;
+      db.ledger.unshift({ id: uid('LG'), loanId: l.id, date: todayISO(), borrowerName: l.borrowerName, type: 'Payment', amount: amt, note: 'POS Payment' });
+      recalcLoanBalance(l);
+      saveDB();
+      closeModal('modal-pay');
+      renderAllAdmin();
+      showToast('Payment recorded.');
+    }
+
+    function openScheduleModal(loanId) {
+      const l = db.loans.find(x => x.id === loanId);
+      if (!l) return;
+      document.getElementById('schedule-modal-title').textContent = `${l.borrowerName} — Schedule (${getInterestTierLabel(l.rate)})`;
+      document.getElementById('schedule-modal-body').innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead><tr class="text-slate-500 border-b"><th class="py-2 pr-3">Due Date</th><th class="py-2 pr-3">Amount</th><th class="py-2 pr-3">Status</th><th class="py-2">Action</th></tr></thead>
+          <tbody>
+            ${(l.schedule || []).map(s => `
+              <tr class="border-b">
+                <td class="py-2 pr-3">${s.dueDate}</td>
+                <td class="py-2 pr-3 font-semibold">${money(s.amount)}</td>
+                <td class="py-2 pr-3">${s.status}</td>
+                <td class="py-2">
+                  <button onclick="toggleQuincenaPaid('${l.id}','${s.id}')" class="px-2.5 py-1 rounded-lg ${s.status === 'Paid' ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'} font-bold">
+                    ${s.status === 'Paid' ? 'Mark Unpaid' : 'Mark Paid'}
+                  </button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      document.getElementById('modal-schedule').classList.remove('hidden');
+    }
+
+    function toggleQuincenaPaid(loanId, schedId) {
+      const l = db.loans.find(x => x.id === loanId);
+      const s = l?.schedule?.find(x => x.id === schedId);
+      if (!l || !s) return;
+      if (s.status === 'Paid') {
+        s.status = 'Unpaid';
+        if (s.ledgerId) db.ledger = db.ledger.filter(x => x.id !== s.ledgerId);
+        s.ledgerId = null;
+      } else {
+        s.status = 'Paid';
+        const lgId = uid('LG');
+        s.ledgerId = lgId;
+        db.ledger.unshift({ id: lgId, loanId: l.id, date: todayISO(), borrowerName: l.borrowerName, type: 'Payment', amount: s.amount, note: `Quincena ${s.dueDate}` });
+      }
+      recalcLoanBalance(l);
+      saveDB();
+      openScheduleModal(loanId);
+      renderAllAdmin();
+    }
+
+    function renderForecastTab() {
+      document.getElementById('forecast-content').innerHTML = TIERS.map(rate => {
+        const items = db.loans.filter(l => l.status === 'Active' && Number(l.rate) === rate);
+        const principalSum = items.reduce((s, l) => s + Number(l.principal || 0), 0);
+        const totalSum = items.reduce((s, l) => s + Number(l.total || 0), 0);
+        const profit = totalSum - principalSum;
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <h4 class="font-extrabold text-slate-900">${getInterestTierLabel(rate)}</h4>
+            <p class="text-xs text-slate-600">Active Loans: <strong>${items.length}</strong></p>
+            <p class="text-xs text-slate-600">Total Principal: <strong>${money(principalSum)}</strong></p>
+            <p class="text-xs text-slate-600">Expected Return: <strong>${money(totalSum)}</strong></p>
+            <p class="text-sm font-bold text-emerald-700">Projected Profit: ${money(profit)}</p>
+          </div>`;
+      }).join('');
+    }
+
+    function renderLedgerTab() {
+      const wrap = document.getElementById('ledger-table-wrap');
+      if (db.ledger.length === 0) { wrap.innerHTML = '<p class="text-xs text-slate-400">No ledger entries yet.</p>'; return; }
+      wrap.innerHTML = `<table class="w-full text-left text-xs">
+        <thead><tr class="text-slate-500 border-b"><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Borrower</th><th class="py-2 pr-3">Type</th><th class="py-2 pr-3">Amount</th><th class="py-2 pr-3">Note</th><th class="py-2">Action</th></tr></thead>
+        <tbody>${db.ledger.map(x => `<tr class="border-b">
+          <td class="py-2 pr-3">${x.date}</td><td class="py-2 pr-3 font-semibold">${escapeHtml(x.borrowerName)}</td>
+          <td class="py-2 pr-3">${x.type}</td><td class="py-2 pr-3 font-bold">${money(x.amount)}</td>
+          <td class="py-2 pr-3">${escapeHtml(x.note || '')}</td>
+          <td class="py-2"><button onclick="deleteLedger('${x.id}')" class="text-rose-600 font-bold">Delete</button></td>
+        </tr>`).join('')}</tbody></table>`;
+    }
+
+    function deleteLedger(id) {
+      openConfirmDelete('Delete this ledger entry?', () => {
+        const entry = db.ledger.find(x => x.id === id);
+        db.ledger = db.ledger.filter(x => x.id !== id);
+        if (entry?.loanId) recalcLoanBalance(db.loans.find(l => l.id === entry.loanId));
+        saveDB();
+        renderAllAdmin();
+      });
+    }
+
+    function renderApprovalsTab() {
+      const pendingAcc = db.borrowers.filter(b => b.status === 'Pending');
+      document.getElementById('approvals-accounts').innerHTML = pendingAcc.length === 0
+        ? '<p class="text-xs text-slate-400">No pending borrower accounts.</p>'
+        : pendingAcc.map(b => `
+          <div class="p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-sm text-slate-900">${escapeHtml(b.name)} (${escapeHtml(b.phone)})</p>
+              <p class="text-xs text-slate-500">ID Type: ${escapeHtml(b.idType || 'N/A')}</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="approveBorrower('${b.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Approve</button>
+              <button onclick="deleteBorrower('${b.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">Decline</button>
+            </div>
+          </div>`).join('');
+
+      document.getElementById('approvals-loans').innerHTML = db.applications.length === 0
+        ? '<p class="text-xs text-slate-400">No loan applications.</p>'
+        : db.applications.map(a => `
+          <div class="p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-sm text-slate-900">${escapeHtml(a.borrowerName)} · ${money(a.amount)} (${getInterestTierLabel(a.rate)})</p>
+              <p class="text-xs text-slate-500">GCash: ${escapeHtml(a.gcash)} · ${a.termMonths} mo(s) · Status: <strong>${a.status}</strong></p>
+            </div>
+            <div class="flex gap-2">
+              ${a.status === 'Pending' ? `<button onclick="sendLoanOffer('${a.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Send Offer</button>` : ''}
+              ${a.status !== 'Disbursed' && a.status !== 'Declined' ? `<button onclick="declineLoanApplication('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">Decline</button>` : ''}
+            </div>
+          </div>`).join('');
+
+      document.getElementById('approvals-tickets').innerHTML = db.tickets.length === 0
+        ? '<p class="text-xs text-slate-400">No help requests yet.</p>'
+        : db.tickets.map(t => `
+          <div class="p-3 rounded-2xl border border-slate-200 space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-bold text-xs text-slate-900">${escapeHtml(t.borrowerName)} · ${escapeHtml(t.topic)} (${t.status})</p>
+              <button onclick="openReplyTicketModal('${t.id}')" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">Reply</button>
+            </div>
+            <p class="text-xs text-slate-600">${escapeHtml(t.message)}</p>
+            ${t.reply ? `<p class="text-xs text-emerald-700 font-semibold">Admin Reply: ${escapeHtml(t.reply)}</p>` : ''}
+          </div>`).join('');
+    }
+
+    function approveBorrower(id) {
+      const b = db.borrowers.find(x => x.id === id);
+      if (!b) return;
+      b.status = 'Approved';
+      saveDB();
+      renderAllAdmin();
+      showToast('Borrower approved.');
+    }
+
+    function sendLoanOffer(appId) {
+      const a = db.applications.find(x => x.id === appId);
+      if (!a) return;
+      a.status = 'Offered';
+      saveDB();
+      renderApprovalsTab();
+      showToast('Offer sent to borrower.');
+    }
+
+    function declineLoanApplication(appId) {
+      const a = db.applications.find(x => x.id === appId);
+      if (!a) return;
+      a.status = 'Declined';
+      saveDB();
+      renderApprovalsTab();
+      showToast('Loan application declined.');
+    }
+
+    function openReplyTicketModal(ticketId) {
+      currentReplyTicketId = ticketId;
+      document.getElementById('modal-reply-ticket').classList.remove('hidden');
+    }
+
+    function submitReplyTicket(e) {
+      e.preventDefault();
+      const t = db.tickets.find(x => x.id === currentReplyTicketId);
+      if (!t) return;
+      const reply = document.getElementById('reply-ticket-text').value.trim();
+      t.reply = reply;
+      t.status = 'Resolved';
+      db.notifications.unshift({ id: uid('NT'), borrowerId: t.borrowerId, title: `Support Reply: ${t.topic}`, message: reply, createdAt: todayISO() });
+      saveDB();
+      e.target.reset();
+      closeModal('modal-reply-ticket');
+      renderApprovalsTab();
+      showToast('Reply sent to borrower dashboard.');
+    }
+
+    function renderDueMonitorTab() {
+      const buckets = [
+        { key: 'tomorrow', title: 'Due Tomorrow', cls: 'bg-orange-50 border-orange-200', fn: d => d === 1 },
+        { key: 'today', title: 'Due Today', cls: 'bg-amber-50 border-amber-200', fn: d => d === 0 },
+        { key: 'overdue', title: 'Overdue', cls: 'bg-rose-50 border-rose-200', fn: d => d < 0 }
+      ];
+      document.getElementById('due-monitor-grid').innerHTML = buckets.map(bk => {
+        const tierHtml = TIERS.map(rate => {
+          const hits = [];
+          db.loans.filter(l => l.status === 'Active' && Number(l.rate) === rate).forEach(l => {
+            (l.schedule || []).filter(s => s.status === 'Unpaid' && bk.fn(diffDaysFromToday(s.dueDate))).forEach(s => {
+              hits.push({ loan: l, sched: s });
+            });
+          });
+          return `
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 space-y-2">
+              <p class="text-[11px] font-extrabold text-slate-700">${getInterestTierLabel(rate)} (${hits.length})</p>
+              ${hits.length === 0 ? '<p class="text-[11px] text-slate-400">None</p>' : hits.map(h => {
+                const msg = `Hi ${h.loan.borrowerName}, reminder from CashBridge: your payment of ${money(h.sched.amount)} is due on ${h.sched.dueDate}.`;
+                return `<div class="p-2 rounded-lg bg-slate-50 text-[11px] space-y-1.5">
+                  <p class="font-bold text-slate-900">${escapeHtml(h.loan.borrowerName)} · ${money(h.sched.amount)}</p>
+                  <p class="text-slate-500">${h.sched.dueDate} · ${escapeHtml(h.loan.phone || '')}</p>
+                  <div class="flex flex-wrap gap-1">
+                    <a href="sms:${encodeURIComponent(h.loan.phone || '')}?body=${encodeURIComponent(msg)}" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold">Send SMS</a>
+                    <button onclick="copySMS('${encodeURIComponent(msg)}')" class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-bold">Copy</button>
+                    <button onclick="notifyBorrowerDashboard('${h.loan.borrowerId}','${encodeURIComponent(bk.title)}','${encodeURIComponent(msg)}')" class="px-2 py-0.5 rounded bg-teal-600 text-white font-bold">Notify Dashboard</button>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>`;
+        }).join('');
+        return `<div class="rounded-2xl border p-3.5 space-y-2.5 ${bk.cls}"><h4 class="font-extrabold text-sm text-slate-900">${bk.title}</h4>${tierHtml}</div>`;
+      }).join('');
+    }
+
+    function copySMS(encodedMsg) {
+      const text = decodeURIComponent(encodedMsg);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('SMS message copied.'); } catch (e) { showToast('Copy failed.'); }
+      document.body.removeChild(ta);
+    }
+
+    function notifyBorrowerDashboard(borrowerId, encTitle, encMsg) {
+      db.notifications.unshift({ id: uid('NT'), borrowerId, title: decodeURIComponent(encTitle), message: decodeURIComponent(encMsg), createdAt: todayISO() });
+      saveDB();
+      showToast('Notification sent to borrower dashboard.');
+    }
+
+    function renderMetricsTab() {
+      const totalDisbursed = db.loans.reduce((s, l) => s + Number(l.principal || 0), 0);
+      const totalCollected = db.ledger.filter(x => x.type === 'Payment').reduce((s, x) => s + Number(x.amount || 0), 0);
+      const cards = [
+        { label: 'Total Borrowers', val: db.borrowers.length },
+        { label: 'Active Loans', val: db.loans.filter(l => l.status === 'Active').length },
+        { label: 'Total Disbursed', val: money(totalDisbursed) },
+        { label: 'Total Collected', val: money(totalCollected) }
+      ];
+      document.getElementById('metrics-grid').innerHTML = cards.map(c => `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50"><p class="text-xs font-bold text-slate-500">${c.label}</p><p class="text-xl font-extrabold text-slate-900 mt-1">${c.val}</p></div>`).join('');
+    }
+
+    function openCreateBorrowerModal() {
+      document.getElementById('modal-create-borrower').classList.remove('hidden');
+    }
+
+    function handleAdminCreateBorrower(e) {
+      e.preventDefault();
+      db.borrowers.push({
+        id: uid('BR'),
+        name: document.getElementById('cb-name').value.trim(),
+        phone: document.getElementById('cb-phone').value.trim(),
+        email: document.getElementById('cb-email').value.trim(),
+        password: document.getElementById('cb-password').value,
+        tier: Number(document.getElementById('cb-tier').value),
+        idType: 'Admin Verified', idData: '', selfieData: '',
+        status: 'Approved', createdAt: todayISO()
+      });
+      saveDB();
+      e.target.reset();
+      closeModal('modal-create-borrower');
+      renderAllAdmin();
+      showToast('Borrower account created.');
+    }
+
+    function deleteBorrower(id) {
+      openConfirmDelete('Delete this borrower account?', () => {
+        db.borrowers = db.borrowers.filter(b => b.id !== id);
+        if (currentBorrowerId === id) currentBorrowerId = null;
+        saveDB();
+        renderAllAdmin();
+        showToast('Borrower account deleted.');
+      });
+    }
+
+    function renderBorrowersTab() {
+      document.getElementById('borrowers-grouped').innerHTML = TIERS.map(rate => {
+        const items = db.borrowers.filter(b => Number(b.tier || 10) === rate);
+        return `
+          <div class="border border-slate-200 rounded-2xl overflow-hidden">
+            <div class="bg-slate-50 px-4 py-2 font-bold text-xs text-slate-700">${getInterestTierLabel(rate)} (${items.length})</div>
+            <div class="p-3 space-y-2">
+              ${items.length === 0 ? '<p class="text-xs text-slate-400">No borrowers in this tier.</p>' : items.map(b => `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">${escapeHtml(b.name)} (${escapeHtml(b.phone)})</p>
+                    <p class="text-xs text-slate-500">Status: ${b.status} · ${escapeHtml(b.idType || 'N/A')}</p>
+                  </div>
+                  <button onclick="deleteBorrower('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportLedgerCSV() {
+      const rows = [['Date', 'Borrower', 'Type', 'Amount', 'Note'], ...db.ledger.map(x => [x.date, x.borrowerName, x.type, x.amount, x.note || ''])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(`cashbridge-ledger-${todayISO()}.csv`, csv, 'text/csv;charset=utf-8;');
+    }
+
+    function exportDepartmentExcel(dept) {
+      let headers = [], rows = [];
+      if (dept === 'pos') {
+        headers = ['Borrower', 'Tier', 'Principal', 'Total', 'Balance', 'Start Date', 'Status'];
+        rows = db.loans.map(l => [l.borrowerName, getInterestTierLabel(l.rate), l.principal, l.total, l.balance, l.startDate, l.status]);
+      } else if (dept === 'forecast') {
+        headers = ['Tier', 'Active Loans', 'Principal', 'Expected Return', 'Projected Profit'];
+        rows = TIERS.map(r => {
+          const items = db.loans.filter(l => l.status === 'Active' && Number(l.rate) === r);
+          const p = items.reduce((s, l) => s + Number(l.principal || 0), 0);
+          const t = items.reduce((s, l) => s + Number(l.total || 0), 0);
+          return [getInterestTierLabel(r), items.length, p, t, t - p];
+        });
+      } else if (dept === 'ledger') {
+        headers = ['Date', 'Borrower', 'Type', 'Amount', 'Note'];
+        rows = db.ledger.map(x => [x.date, x.borrowerName, x.type, x.amount, x.note || '']);
+      } else if (dept === 'approvals') {
+        headers = ['Borrower', 'Amount', 'Tier', 'Term Months', 'GCash', 'Status'];
+        rows = db.applications.map(a => [a.borrowerName, a.amount, getInterestTierLabel(a.rate), a.termMonths, a.gcash, a.status]);
+      } else if (dept === 'due') {
+        headers = ['Category', 'Tier', 'Borrower', 'Phone', 'Due Date', 'Amount'];
+        db.loans.filter(l => l.status === 'Active').forEach(l => (l.schedule || []).filter(s => s.status === 'Unpaid').forEach(s => {
+          const d = diffDaysFromToday(s.dueDate);
+          if (d <= 1) rows.push([d < 0 ? 'Overdue' : d === 0 ? 'Due Today' : 'Due Tomorrow', getInterestTierLabel(l.rate), l.borrowerName, l.phone, s.dueDate, s.amount]);
+        }));
+      } else if (dept === 'metrics') {
+        headers = ['Metric', 'Value'];
+        rows = [['Total Capital', db.capital], ['Money On Hand', getAutoOnHand()], ['Total Borrowers', db.borrowers.length], ['Active Loans', db.loans.filter(l => l.status === 'Active').length]];
+      } else if (dept === 'borrowers') {
+        headers = ['Name', 'Phone', 'Tier', 'ID Type', 'Status'];
+        rows = db.borrowers.map(b => [b.name, b.phone, getInterestTierLabel(b.tier), b.idType || '', b.status]);
+      }
+      const html = `<table><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(v => `<td>${escapeHtml(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+      downloadFile(`cashbridge-${dept}-${todayISO()}.xls`, html, 'application/vnd.ms-excel');
+      showToast(`Exported ${dept} to Excel.`);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderBorrowerView();
+      updateHeaderAccess();
+    });
+  </script>
+</body>
+</html>
