@@ -1214,7 +1214,35 @@ if (typeof cbUpdateLoanCalculator === 'function') {
         : db.borrowers.map(b => `<option value="${b.id}">${escapeHtml(b.name)} (${escapeHtml(b.phone)})</option>`).join('');
       const dateInput = document.getElementById('pos-start-date');
       if (!dateInput.value) dateInput.value = todayISO();
+function remindBorrower(loanId, channel) {
+  const l = (db.loans || []).find(x => x.id === loanId);
+  if (!l) return;
 
+  const phone = l.gcash || l.phone || '';
+  const name = l.borrowerName || 'Borrower';
+  const amount = money(l.perQuincena || l.balance || 0);
+  const due = l.nextDueDate || l.dueDate || 'your due date';
+
+  // Build message based on due status
+  let msg = '';
+  const today = todayISO();
+  if (l.nextDueDate && l.nextDueDate < today) {
+    msg = `Hi ${name}, your CashBridge payment of ${amount} (Loan ${l.id}) was due on ${due} and is now overdue. Please settle via GCash as soon as possible and send us your proof of payment. Thank you!`;
+  } else if (l.nextDueDate && l.nextDueDate === today) {
+    msg = `Hi ${name}, your CashBridge payment of ${amount} (Loan ${l.id}) is due today, ${due}. Please settle via GCash before the end of the day and send us your reference number. Thank you!`;
+  } else {
+    msg = `Hi ${name}, friendly reminder from CashBridge: your payment of ${amount} (Loan ${l.id}) is due tomorrow, ${due}. Please send it via GCash and keep your reference number handy. Thank you!`;
+  }
+
+  if (channel === 'sms') {
+    window.location.href = `sms:${phone}?body=${encodeURIComponent(msg)}`;
+  } else if (channel === 'call') {
+    window.location.href = `tel:${phone}`;
+  } else {
+    navigator.clipboard?.writeText(msg);
+    showToast('Message copied! Paste it into Messenger.');
+  }
+}
       const grouped = document.getElementById('pos-loans-grouped');
       grouped.innerHTML = TIERS.map(rate => {
         const items = db.loans.filter(l => Number(l.rate) === rate);
@@ -1232,6 +1260,9 @@ if (typeof cbUpdateLoanCalculator === 'function') {
                     <button onclick="openPayModal('${l.id}')" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">Pay</button>
                     <button onclick="openScheduleModal('${l.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">Schedule</button>
                     <button onclick="deleteLoan('${l.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                  <button onclick="remindBorrower('${l.id}','sms')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">SMS</button>
+                  <button onclick="remindBorrower('${l.id}','call')" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold">Call</button>
+                  <button onclick="remindBorrower('${l.id}','copy')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">Copy Msg</button>
                   </div>
                 </div>`).join('')}
             </div>
