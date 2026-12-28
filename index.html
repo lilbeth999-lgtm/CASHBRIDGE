@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CashBridge" />
+  <link id="pwa-manifest" rel="manifest" href="" />
   <title>CashBridge — Lending & Borrower Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -560,6 +561,9 @@
   <div id="install-modal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <h3 class="font-extrabold text-slate-900 text-lg">Install CashBridge Free</h3>
+      <button id="native-install-btn" onclick="triggerNativeInstall()" class="hidden w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow">
+        📲 Install App Now
+      </button>
       <p class="text-xs text-slate-600 leading-relaxed">
         <strong>Android (Chrome):</strong> Tap the <strong>⋮ Menu</strong> button and choose <strong>Add to Home screen</strong> or <strong>Install app</strong>.<br /><br />
         <strong>iOS (Safari):</strong> Tap the <strong>Share</strong> icon and choose <strong>Add to Home Screen</strong>.
@@ -1625,5 +1629,45 @@
 
     initCloudSync();
   </script>
+  <script>
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = document.getElementById('native-install-btn');
+    if (btn) btn.classList.remove('hidden');
+  });
+
+  async function triggerNativeInstall() {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    if (outcome === 'accepted') {
+      document.getElementById('install-modal')?.classList.add('hidden');
+      if (typeof showToast === 'function') showToast('CashBridge installed!');
+    }
+  }
+
+  (function () {
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#4f46e5"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="84" font-weight="bold">CB</text></svg>`;
+    const manifest = {
+      name: 'CashBridge — Lending & Borrower Portal',
+      short_name: 'CashBridge',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#f8fafc',
+      theme_color: '#4f46e5',
+      icons: [{ src: 'data:image/svg+xml,' + encodeURIComponent(iconSvg), sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }]
+    };
+    const link = document.getElementById('pwa-manifest');
+    if (link) link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+
+    if ('serviceWorker' in navigator) {
+      const sw = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => self.clients.claim()); self.addEventListener('fetch', () => {});`;
+      navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw], { type: 'application/javascript' }))).catch(() => {});
+    }
+  })();
+</script>
 </body>
 </html>
