@@ -977,6 +977,7 @@ if (typeof cbUpdateLoanCalculator === 'function') {
             <p class="text-xs text-slate-500">Total: ${money(l.total)} · Balance: <strong class="text-rose-700">${money(l.balance)}</strong></p>
           </div>
           <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${l.status}</span>
+          <button type="button" onclick="openBorrowerPayModal('${l.id}')" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Pay</button>
         </div>`).join('');
 
       // Schedule
