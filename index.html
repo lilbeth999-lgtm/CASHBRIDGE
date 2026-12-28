@@ -917,6 +917,15 @@
         ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
         : 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
       document.getElementById('bd-pending-banner').classList.toggle('hidden', b.status === 'Approved');
+const rateEl = document.getElementById('app-rate');
+if (rateEl) {
+  const tierMatch = String(b.tier ?? '10').match(/\d+(\.\d+)?/);
+  const tierVal = tierMatch ? tierMatch[0] : '10';
+  rateEl.value = tierVal;
+}
+if (typeof cbUpdateLoanCalculator === 'function') {
+  cbUpdateLoanCalculator();
+}
 
       // Admin Notifications
       const notifs = db.notifications.filter(n => n.borrowerId === b.id);
