@@ -1608,9 +1608,10 @@ document.getElementById('approvals-loans').innerHTML = db.applications.length ==
 
     function renderBorrowersTab() {
       document.getElementById('borrowers-grouped').innerHTML = TIERS.map(rate => {
-        const items = db.borrowers.filter(b => Number(b.tier || 10) === rate);
-        return `
-          <div class="border border-slate-200 rounded-2xl overflow-hidden">
+
+     const items = db.borrowers.filter(b => Number(b.tier ?? 10) === rate);
+    return `
+      <div class="border border-slate-200 rounded-2xl overflow-hidden">
             <div class="bg-slate-50 px-4 py-2 font-bold text-xs text-slate-700">${getInterestTierLabel(rate)} (${items.length})</div>
             <div class="p-3 space-y-2">
               ${items.length === 0 ? '<p class="text-xs text-slate-400">No borrowers in this tier.</p>' : items.map(b => `
@@ -1619,11 +1620,44 @@ document.getElementById('approvals-loans').innerHTML = db.applications.length ==
                     <p class="text-sm font-bold text-slate-900">${escapeHtml(b.name)} (${escapeHtml(b.phone)})</p>
                     <p class="text-xs text-slate-500">Status: ${b.status} · ${escapeHtml(b.idType || 'N/A')}</p>
                   </div>
-                  <button onclick="deleteBorrower('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                 <div class="flex items-center gap-2 flex-wrap">
+                    <select onchange="updateBorrowerTier('${b.id}', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-white text-slate-700">
+                      <option value="0" ${Number(b.tier ?? 10) === 0 ? 'selected' : ''}>0% Promo</option>
+                      <option value="7" ${Number(b.tier ?? 10) === 7 ? 'selected' : ''}>7% Gold</option>
+                      <option value="8" ${Number(b.tier ?? 10) === 8 ? 'selected' : ''}>8% Silver</option>
+                      <option value="9" ${Number(b.tier ?? 10) === 9 ? 'selected' : ''}>9% Premium</option>
+                      <option value="10" ${Number(b.tier ?? 10) === 10 ? 'selected' : ''}>10% Starter</option>
+                    </select>
+                    <button onclick="deleteBorrower('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                  </div> 
                 </div>`).join('')}
             </div>
           </div>`;
       }).join('');
+    }
+    function updateBorrowerTier(borrowerId, newRate) {
+      const b = db.borrowers.find(x => x.id === borrowerId);
+      if (!b) return;
+      const rate = Number(newRate);
+      if (isNaN(rate)) return;
+
+      b.tier = rate;
+      b.rate = rate;
+
+      db.notifications.unshift({
+        id: uid('NT'),
+        borrowerId: b.id,
+        title: 'Interest Tier Updated',
+        message: `Your account tier has been updated to ${getInterestTierLabel(rate)}.`,
+        createdAt: todayISO()
+      });
+
+      saveDB();
+      if (typeof renderBorrowersTab === 'function') renderBorrowersTab();
+      if (typeof renderBorrowerDashboard === 'function' && currentBorrowerId === b.id) {
+        renderBorrowerDashboard();
+      }
+      showToast(`${b.name}'s tier updated to ${getInterestTierLabel(rate)}.`);
     }
 
     function downloadFile(filename, content, mime) {
