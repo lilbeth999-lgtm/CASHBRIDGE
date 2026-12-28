@@ -2180,19 +2180,82 @@ function previewBorrowerProof(event) {
 
 async function submitBorrowerPaymentProof(event) {
   event.preventDefault();
-  const loanId = document.getElementById('bpay-loan-id')?.value;
-  const amount = Number(document.getElementById('bpay-amount')?.value || 0);
-  const refNo = (document.getElementById('bpay-ref')?.value || '').trim();
-  const file = document.getElementById('bpay-proof')?.files?.[0];
-  const loan = (db.loans || []).find(x => x.id === loanId);
-  if (!loan || amount <= 0 || !file) return;
+  try {
+    const loanId = document.getElementById('bpay-loan-id')?.value;
+    const amount = Number(document.getElementById('bpay-amount')?.value || 0);
+    const refNo = (document.getElementById('bpay-ref')?.value || '').trim();
+    const file = document.getElementById('bpay-proof')?.files?.[0];
+    const loans = db.loans || [];
+    const loan = loans.find(l => l.id === loanId) || loans.find(l => Number(l.balance || 0) > 0);
 
-  const proofDataUrl = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+    if (!loan) {
+      alert('Could not find your active loan. Please refresh and try again.');
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      alert('Please enter a valid payment amount.');
+      return;
+    }
+    if (!file) {
+      alert('Please upload a payment screenshot first.');
+      return;
+    }
+
+    const proofDataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Failed to read screenshot file.'));
+      reader.readAsDataURL(file);
+    });
+
+    const proofRecord = {
+      id: 'proof_' + Date.now(),
+      loanId: loan.id,
+      borrowerId: loan.borrowerId || currentBorrower?.id || '',
+      borrowerName: currentBorrower?.name || 'Borrower',
+      amount: Number(amount.toFixed(2)),
+      refNo,
+      proofDataUrl,
+      status: 'Pending Admin Confirmation',
+      createdAt: new Date().toISOString()
+    };
+
+    db.paymentProofs = db.paymentProofs || [];
+    db.paymentProofs.push(proofRecord);
+
+    try {
+      localStorage.setItem('cashbridge_payment_proofs_backup', JSON.stringify(db.paymentProofs));
+    } catch (e) {
+      console.warn('Backup storage quota reached:', e);
+    }
+
+    if (Array.isArray(db.adminNotifications)) {
+      db.adminNotifications.unshift({
+        id: 'notif_' + Date.now(),
+        borrowerName: proofRecord.borrowerName,
+        phone: loan.gcash || '',
+        topic: `GCash Payment Proof: ₱${proofRecord.amount.toFixed(2)} (Ref: ${refNo || 'N/A'})`,
+        createdAt: proofRecord.createdAt
+      });
+    }
+
+    if (typeof saveDB === 'function') {
+      await saveDB();
+    }
+
+    closeBorrowerPayModal();
+    if (typeof renderBorrowerView === 'function') renderBorrowerView();
+    if (typeof renderAdminPaymentProofs === 'function') renderAdminPaymentProofs();
+    if (typeof showToast === 'function') {
+      showToast('Payment proof sent! Waiting for admin confirmation.');
+    } else {
+      alert('Payment proof sent! Waiting for admin confirmation.');
+    }
+  } catch (err) {
+    console.error('submitBorrowerPaymentProof error:', err);
+    alert('Submit failed: ' + (err?.message || err));
+  }
+}
 
   db.paymentProofs = db.paymentProofs || [];
   db.paymentProofs.push({
