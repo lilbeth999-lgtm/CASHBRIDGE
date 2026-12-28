@@ -1333,20 +1333,7 @@ document.getElementById('approvals-loans').innerHTML = db.applications.length ==
               <button onclick="deleteLoanApplication('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Delete</button>
             </div>
           </div>`).join('');
-      document.getElementById('approvals-loans').innerHTML = db.applications.length === 0
-        ? '<p class="text-xs text-slate-400">No loan applications.</p>'
-        : db.applications.map(a => `
-          <div class="p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p class="font-bold text-sm text-slate-900">${escapeHtml(a.borrowerName)} · ${money(a.amount)} (${getInterestTierLabel(a.rate)})</p>
-              <p class="text-xs text-slate-500">GCash: ${escapeHtml(a.gcash)} · ${a.termMonths} mo(s) · Status: <strong>${a.status}</strong></p>
-            </div>
-            <div class="flex gap-2">
-              ${a.status === 'Pending' ? `<button onclick="sendLoanOffer('${a.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Send Offer</button>` : ''}
-              ${a.status !== 'Disbursed' && a.status !== 'Declined' ? `<button onclick="declineLoanApplication('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">Decline</button>` : ''}
-            </div>
-          </div>`).join('');
-
+     
       document.getElementById('approvals-tickets').innerHTML = db.tickets.length === 0
         ? '<p class="text-xs text-slate-400">No help requests yet.</p>'
         : db.tickets.map(t => `
