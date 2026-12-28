@@ -553,6 +553,47 @@
   </div>
 
   <!-- Change PIN Modal -->
+  <!-- Send Editable Loan Offer / Approve Modal (Admin) -->
+  <div id="modal-send-offer" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <form onsubmit="submitLoanOffer(event)" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl">
+      <h3 id="offer-modal-title" class="font-extrabold text-slate-900 text-lg">Send Loan Offer</h3>
+      <p id="offer-modal-borrower" class="text-xs text-slate-500 font-semibold"></p>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Loan Amount (₱)</label>
+        <input id="offer-amount" type="number" min="100" step="100" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Interest Tier / Rate</label>
+          <select id="offer-rate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="0">0% Promo</option>
+            <option value="7">7% Gold</option>
+            <option value="8">8% Silver</option>
+            <option value="9">9% Premium</option>
+            <option value="10">10% Starter</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Term (Months)</label>
+          <select id="offer-term" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="1">1 Month</option>
+            <option value="2">2 Months</option>
+            <option value="3">3 Months</option>
+            <option value="6">6 Months</option>
+            <option value="12">12 Months</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Note for Borrower (optional)</label>
+        <input id="offer-note" type="text" placeholder="e.g. Approved with adjusted amount/rate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('modal-send-offer')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+        <button id="offer-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Send Offer</button>
+      </div>
+    </form>
+  </div>
   <div id="modal-change-pin" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
     <form onsubmit="handleChangePin(event)" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
       <h3 class="font-extrabold text-slate-900 text-lg">Change Admin PIN</h3>
@@ -1327,8 +1368,8 @@ document.getElementById('approvals-loans').innerHTML = db.applications.length ==
               <p class="text-xs text-slate-500">GCash: ${escapeHtml(a.gcash)} · ${a.termMonths} mo(s) · Status: <strong>${a.status}</strong></p>
             </div>
             <div class="flex gap-2 flex-wrap">
-              ${a.status !== 'Approved' && a.status !== 'Disbursed' ? `<button onclick="approveLoanApplication('${a.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Approve</button>` : ''}
-              ${a.status === 'Pending' ? `<button onclick="sendLoanOffer('${a.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Send Offer</button>` : ''}
+              ${a.status !== 'Approved' && a.status !== 'Disbursed' ? `<button onclick="openApproveLoanModal('${a.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Approve</button>` : ''}
+              ${a.status === 'Pending' ? `<button onclick="openSendOfferModal('${a.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Send Offer</button>` : ''}
               ${a.status !== 'Disbursed' && a.status !== 'Declined' ? `<button onclick="declineLoanApplication('${a.id}')" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold">Decline</button>` : ''}
               <button onclick="deleteLoanApplication('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Delete</button>
             </div>
@@ -1356,21 +1397,79 @@ document.getElementById('approvals-loans').innerHTML = db.applications.length ==
       showToast('Borrower approved.');
     }
 
-    function sendLoanOffer(appId) {
+   let currentOfferAppId = null;
+    let currentOfferMode = 'offer';
+
+    function openLoanDecisionModal(appId, mode = 'offer') {
       const a = db.applications.find(x => x.id === appId);
       if (!a) return;
-      a.status = 'Offered';
-      saveDB();
-      renderApprovalsTab();
-      showToast('Offer sent to borrower.');
+      currentOfferAppId = appId;
+      currentOfferMode = mode;
+
+      const isApprove = mode === 'approve';
+      document.getElementById('offer-modal-title').textContent = isApprove ? 'Approve Loan Application' : 'Send Loan Offer';
+      document.getElementById('offer-modal-borrower').textContent = `${a.borrowerName} · GCash: ${a.gcash}`;
+      document.getElementById('offer-amount').value = Number(a.amount || 0);
+      document.getElementById('offer-rate').value = String(Number(a.rate ?? 10));
+      document.getElementById('offer-term').value = String(Number(a.termMonths || 3));
+      document.getElementById('offer-note').value = a.offerNote || '';
+
+      const submitBtn = document.getElementById('offer-submit-btn');
+      submitBtn.textContent = isApprove ? 'Confirm Approval' : 'Send Offer';
+      submitBtn.className = isApprove
+        ? 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold'
+        : 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold';
+
+      document.getElementById('modal-send-offer').classList.remove('hidden');
     }
-    function approveLoanApplication(appId) {
-      const a = db.applications.find(x => x.id === appId);
+
+    function openApproveLoanModal(appId) {
+      openLoanDecisionModal(appId, 'approve');
+    }
+
+    function openSendOfferModal(appId) {
+      openLoanDecisionModal(appId, 'offer');
+    }
+
+    function submitLoanOffer(e) {
+      e.preventDefault();
+      const a = db.applications.find(x => x.id === currentOfferAppId);
       if (!a) return;
-      a.status = 'Approved';
+      const amount = Number(document.getElementById('offer-amount').value || 0);
+      const rate = Number(document.getElementById('offer-rate').value ?? 10);
+      const termMonths = Number(document.getElementById('offer-term').value || 3);
+      const note = document.getElementById('offer-note').value.trim();
+      if (amount <= 0) return;
+
+      const isApprove = currentOfferMode === 'approve';
+      a.amount = amount;
+      a.rate = rate;
+      a.termMonths = termMonths;
+      a.offerNote = note;
+      a.status = isApprove ? 'Approved' : 'Offered';
+
+      db.notifications.unshift({
+        id: uid('NT'),
+        borrowerId: a.borrowerId,
+        title: isApprove ? 'Loan Application Approved' : 'New Loan Offer',
+        message: isApprove
+          ? `Approved: ${money(amount)} at ${getInterestTierLabel(rate)} for ${termMonths} mo(s).${note ? ' Note: ' + note : ''}`
+          : `Offer: ${money(amount)} at ${getInterestTierLabel(rate)} for ${termMonths} mo(s).${note ? ' Note: ' + note : ''}`,
+        createdAt: todayISO()
+      });
+
       saveDB();
+      closeModal('modal-send-offer');
       renderApprovalsTab();
-      showToast('Loan application approved.');
+      showToast(isApprove ? 'Loan approved with updated amount & interest.' : 'Editable loan offer sent to borrower.');
+    }
+
+    function sendLoanOffer(appId) {
+      openSendOfferModal(appId);
+    }
+
+    function approveLoanApplication(appId) {
+      openApproveLoanModal(appId);
     }
 
     function deleteLoanApplication(appId) {
