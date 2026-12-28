@@ -190,13 +190,15 @@
                 <input id="app-amount" type="number" min="500" step="100" required placeholder="e.g. 5000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Interest Tier</label>
-                <select id="app-rate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+               <label class="block text-xs font-bold text-slate-600 mb-1">Interest Tier (Assigned by Admin)</label>
+                <select id="app-rate" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-100 text-slate-600 font-semibold cursor-not-allowed outline-none">
+                  <option value="0">0% Promo</option>
                   <option value="7">7% Gold</option>
                   <option value="8">8% Silver</option>
                   <option value="9">9% Premium</option>
                   <option value="10" selected>10% Starter</option>
                 </select>
+                <p class="text-[11px] text-slate-400 mt-1">🔒 Based on your account tier. Only Admin can change this.</p>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Preferred Term (Months)</label>
