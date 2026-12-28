@@ -1557,5 +1557,73 @@
       updateHeaderAccess();
     });
   </script>
+  <!-- FIREBASE CLOUD SYNC MODULE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAb0I9a7tHoVnZUNxXyeeidR8LKMXZblkc",
+      authDomain: "aksonesavanh-school.firebaseapp.com",
+      projectId: "aksonesavanh-school",
+      storageBucket: "aksonesavanh-school.firebasestorage.app",
+      messagingSenderId: "906470328352",
+      appId: "1:906470328352:web:a33f52dfb962ce7a2b9445"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const firestore = getFirestore(app);
+    const stateRef = doc(firestore, "artifacts", "cashbridge-default", "public", "data", "cashbridge_state", "main");
+
+    let isApplyingRemote = false;
+
+    async function initCloudSync() {
+      try {
+        await signInAnonymously(auth);
+        const snap = await getDoc(stateRef);
+        if (snap.exists() && snap.data()?.payload) {
+          isApplyingRemote = true;
+          const remote = Object.assign(defaultDB(), JSON.parse(snap.data().payload));
+          db = remote;
+          window.db = db;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          if (typeof adminUnlocked !== "undefined" && adminUnlocked) renderAllAdmin();
+          else if (typeof renderBorrowerView === "function") renderBorrowerView();
+          isApplyingRemote = false;
+        } else {
+          await setDoc(stateRef, { payload: JSON.stringify(db), updatedAt: new Date().toISOString() });
+        }
+
+        const origSaveDB = window.saveDB;
+        window.saveDB = function () {
+          if (typeof origSaveDB === "function") origSaveDB();
+          if (isApplyingRemote || !auth.currentUser) return;
+          setDoc(stateRef, { payload: JSON.stringify(db), updatedAt: new Date().toISOString() });
+        };
+
+        onSnapshot(stateRef, (docSnap) => {
+          if (!docSnap.exists() || !docSnap.data()?.payload) return;
+          const raw = docSnap.data().payload;
+          if (raw === JSON.stringify(db)) return;
+          isApplyingRemote = true;
+          try {
+            db = Object.assign(defaultDB(), JSON.parse(raw));
+            window.db = db;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            if (typeof adminUnlocked !== "undefined" && adminUnlocked) renderAllAdmin();
+            else if (typeof renderBorrowerView === "function") renderBorrowerView();
+          } finally {
+            isApplyingRemote = false;
+          }
+        });
+      } catch (e) {
+        console.error("Cloud sync error:", e);
+      }
+    }
+
+    initCloudSync();
+  </script>
 </body>
 </html>
