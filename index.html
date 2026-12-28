@@ -210,6 +210,28 @@
                   <option value="12">12 Months (24 Quincenas)</option>
                 </select>
               </div>
+              <!-- Live Loan Calculator (Tier-Based) -->
+<div id="cbLoanCalc" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+  <div class="font-bold text-slate-800 mb-1">
+    Loan Calculator (<span id="cbCalcTier">10% Starter</span>)
+  </div>
+  <div class="flex justify-between">
+    <span class="text-slate-500">Principal</span>
+    <strong id="cbCalcPrincipal" class="text-slate-800">₱0.00</strong>
+  </div>
+  <div class="flex justify-between">
+    <span class="text-slate-500">Interest</span>
+    <strong id="cbCalcInterest" class="text-slate-800">₱0.00</strong>
+  </div>
+  <div class="flex justify-between border-b border-dashed border-slate-300 pb-1.5">
+    <span class="text-slate-500">Total Payable</span>
+    <strong id="cbCalcTotal" class="text-slate-800">₱0.00</strong>
+  </div>
+  <div class="flex justify-between pt-1 text-blue-700 font-bold">
+    <span>Per Quincena (<span id="cbCalcQuincenas">6</span>x)</span>
+    <span id="cbCalcQuincenaAmt">₱0.00</span>
+  </div>
+</div>
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">GCash Number</label>
                 <input id="app-gcash" type="tel" required placeholder="09XXXXXXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -1829,6 +1851,62 @@ document.getElementById('approvals-loans').innerHTML = db.applications.length ==
       navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw], { type: 'application/javascript' }))).catch(() => {});
     }
   })();
+    // --- Borrower Live Loan Calculator (Tier-Based) ---
+function cbUpdateLoanCalculator() {
+  const amountEl = document.getElementById("app-amount");
+  const rateEl   = document.getElementById("app-rate");
+  const termEl   = document.getElementById("app-term");
+  if (!amountEl || !rateEl || !termEl) return;
+
+  const principal = Math.max(0, parseFloat(amountEl.value) || 0);
+  const months    = Math.max(1, parseInt(termEl.value, 10) || 1);
+  const quincenas = months * 2;
+
+  // Tier rate comes directly from the borrower's locked <select id="app-rate">
+  const ratePercent = Math.max(0, parseFloat(rateEl.value) || 0);
+  const tierLabel   = rateEl.options[rateEl.selectedIndex]?.text || `${ratePercent}%`;
+
+  const interest  = principal * (ratePercent / 100) * months;
+  const total     = principal + interest;
+  const perQuin   = total / quincenas;
+
+  const fmt = (n) =>
+    "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setText("cbCalcTier", tierLabel);
+  setText("cbCalcPrincipal", fmt(principal));
+  setText("cbCalcInterest", fmt(interest));
+  setText("cbCalcTotal", fmt(total));
+  setText("cbCalcQuincenas", String(quincenas));
+  setText("cbCalcQuincenaAmt", fmt(perQuin));
+}
+
+document.getElementById("app-amount")?.addEventListener("input", cbUpdateLoanCalculator);
+document.getElementById("app-term")?.addEventListener("change", cbUpdateLoanCalculator);
+
+// Auto-refresh calculator whenever #app-rate is changed by code or admin sync
+const cbRateSelect = document.getElementById("app-rate");
+if (cbRateSelect) {
+  const rateDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+  Object.defineProperty(cbRateSelect, "value", {
+    get() {
+      return rateDesc.get.call(this);
+    },
+    set(v) {
+      rateDesc.set.call(this, v);
+      cbUpdateLoanCalculator();
+    }
+  });
+  cbRateSelect.addEventListener("change", cbUpdateLoanCalculator);
+}
+
+window.addEventListener("DOMContentLoaded", cbUpdateLoanCalculator);
+cbUpdateLoanCalculator();
 </script>
 </body>
 </html>
