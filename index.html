@@ -345,6 +345,17 @@
 
       <!-- TAB: POS & LOANS -->
       <div id="tab-pos" class="admin-tab-panel space-y-5">
+        <!-- Pending Borrower GCash Payment Proofs -->
+      <div id="admin-payment-proofs-wrap" class="bg-white rounded-3xl p-5 shadow-sm border border-amber-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Pending Payment Proofs (GCash)</h3>
+            <p class="text-xs text-slate-500">Review borrower screenshots and confirm receipt to deduct their loan balance.</p>
+          </div>
+          <span id="admin-proofs-count" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">0 Pending</span>
+        </div>
+        <div id="admin-payment-proofs-list" class="space-y-3"></div>
+      </div>
         <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h3 class="font-extrabold text-slate-900 text-base">Quick Loan Disbursement POS</h3>
@@ -1162,6 +1173,7 @@ if (typeof cbUpdateLoanCalculator === 'function') {
       renderDueMonitorTab();
       renderMetricsTab();
       renderBorrowersTab();
+      if (typeof renderAdminPaymentProofs === 'function') renderAdminPaymentProofs();
     }
 
     function renderAdminBorrowerNotifications() {
@@ -1879,6 +1891,92 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
     }
 
     initCloudSync();
+    function renderAdminPaymentProofs() {
+  const wrap = document.getElementById('admin-payment-proofs-wrap');
+  const countEl = document.getElementById('admin-proofs-count');
+  const listEl = document.getElementById('admin-payment-proofs-list');
+  if (!wrap || !countEl || !listEl) return;
+
+  const proofs = (db.paymentProofs || []).filter(p => p.status === 'Pending Admin Confirmation');
+  countEl.textContent = `${proofs.length} Pending`;
+
+  if (proofs.length === 0) {
+    listEl.innerHTML = `<p class="text-xs text-slate-400">No pending borrower payment proofs right now.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = proofs.map(p => {
+    const borrower = (db.borrowers || []).find(b => b.id === p.borrowerId);
+    const loan = (db.loans || []).find(l => l.id === p.loanId);
+    const bName = escapeHtml(borrower?.name || 'Borrower');
+    const refText = escapeHtml(p.refNo || 'No ref entered');
+    const balText = loan ? money(loan.balance) : 'N/A';
+
+    return `
+      <div class="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+        <div class="flex items-start gap-3">
+          ${p.proofDataUrl ? `<img src="${p.proofDataUrl}" alt="Payment proof" class="w-20 h-20 object-cover rounded-xl border border-slate-300 bg-white shrink-0">` : ''}
+          <div class="space-y-0.5">
+            <p class="text-sm font-extrabold text-slate-900">${bName} — ${money(p.amount)}</p>
+            <p class="text-xs text-slate-600">GCash Ref: <strong>${refText}</strong> · Current Loan Balance: <strong>${balText}</strong></p>
+            <p class="text-[11px] text-amber-800 font-semibold">${escapeHtml(p.status)}</p>
+          </div>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button type="button" onclick="confirmAdminPaymentProof('${p.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Confirm Received</button>
+          <button type="button" onclick="rejectAdminPaymentProof('${p.id}')" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold">Reject</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function confirmAdminPaymentProof(proofId) {
+  const proof = (db.paymentProofs || []).find(p => p.id === proofId);
+  if (!proof || proof.status !== 'Pending Admin Confirmation') return;
+
+  const loan = (db.loans || []).find(l => l.id === proof.loanId);
+  if (!loan) return;
+
+  const payAmt = Math.min(Number(proof.amount || 0), Number(loan.balance || 0));
+  loan.balance = Math.max(0, Number((Number(loan.balance || 0) - payAmt).toFixed(2)));
+
+  let remainingToApply = payAmt;
+  (loan.schedule || []).forEach(s => {
+    if (remainingToApply <= 0 || s.status === 'Paid') return;
+    const due = Number(s.amount || 0);
+    if (remainingToApply >= due) {
+      s.status = 'Paid';
+      remainingToApply = Number((remainingToApply - due).toFixed(2));
+    }
+  });
+
+  if (loan.balance <= 0) {
+    loan.status = 'Paid';
+  }
+
+  proof.status = 'Confirmed';
+  proof.confirmedAt = new Date().toISOString();
+
+  if (typeof saveDB === 'function') await saveDB();
+  renderAdminPaymentProofs();
+  if (typeof renderAdminView === 'function') renderAdminView();
+  if (typeof renderBorrowerView === 'function') renderBorrowerView();
+  if (typeof showToast === 'function') showToast(`Confirmed ${money(payAmt)} and deducted from loan balance!`);
+}
+
+async function rejectAdminPaymentProof(proofId) {
+  const proof = (db.paymentProofs || []).find(p => p.id === proofId);
+  if (!proof) return;
+  proof.status = 'Rejected';
+  if (typeof saveDB === 'function') await saveDB();
+  renderAdminPaymentProofs();
+  if (typeof showToast === 'function') showToast('Payment proof rejected.');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderAdminPaymentProofs();
+});
   </script>
   <script>
   let deferredInstallPrompt = null;
