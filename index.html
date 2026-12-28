@@ -1490,7 +1490,32 @@ document.getElementById('approvals-loans').innerHTML = db.applications.length ==
           : `Offer: ${money(amount)} at ${getInterestTierLabel(rate)} for ${termMonths} mo(s).${note ? ' Note: ' + note : ''}`,
         createdAt: todayISO()
       });
+if (isApprove && !a.linkedLoanId) {
+    const loanId = uid('LN');
+    const totalInterest = amount * (rate / 100) * termMonths;
+    const totalPayable = amount + totalInterest;
+    const quincenas = Math.max(1, termMonths * 2);
+    const perQuincena = totalPayable / quincenas;
 
+    db.loans.push({
+      id: loanId,
+      applicationId: a.id,
+      borrowerId: a.borrowerId,
+      borrowerName: a.borrowerName,
+      gcash: a.gcash,
+      principal: amount,
+      rate: Number(rate),
+      termMonths,
+      quincenas,
+      totalInterest,
+      totalPayable,
+      balance: totalPayable,
+      perQuincena,
+      status: 'Active',
+      createdAt: todayISO()
+    });
+    a.linkedLoanId = loanId;
+  }
       saveDB();
       closeModal('modal-send-offer');
       renderApprovalsTab();
