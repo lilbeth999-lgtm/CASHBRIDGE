@@ -1932,25 +1932,84 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
 }
 
 async function confirmAdminPaymentProof(proofId) {
-  const proof = (db.paymentProofs || []).find(p => p.id === proofId);
-  if (!proof || proof.status !== 'Pending Admin Confirmation') return;
+  db.paymentProofs = db.paymentProofs || [];
+  const proof = db.paymentProofs.find(p => p.id === proofId);
+  if (!proof) {
+    alert('Payment proof not found.');
+    return;
+  }
 
-  const loan = (db.loans || []).find(l => l.id === proof.loanId);
-  if (!loan) return;
+  const loans = db.loans || [];
+  const loan = loans.find(l => l.id === proof.loanId)
+    || loans.find(l => l.borrowerId === proof.borrowerId && Number(l.balance || 0) > 0);
 
-  const payAmt = Math.min(Number(proof.amount || 0), Number(loan.balance || 0));
-  loan.balance = Math.max(0, Number((Number(loan.balance || 0) - payAmt).toFixed(2)));
+  if (!loan) {
+    alert('Matching loan not found for this borrower.');
+    return;
+  }
+
+  const rawAmt = Number(proof.amount || 0);
+  const currentBal = Number(loan.balance || 0);
+  const payAmt = Math.min(rawAmt, currentBal);
+
+  loan.balance = Math.max(0, Number((currentBal - payAmt).toFixed(2)));
 
   let remainingToApply = payAmt;
   (loan.schedule || []).forEach(s => {
     if (remainingToApply <= 0 || s.status === 'Paid') return;
     const due = Number(s.amount || 0);
-    if (remainingToApply >= due) {
+    if (remainingToApply + 0.01 >= due) {
       s.status = 'Paid';
-      remainingToApply = Number((remainingToApply - due).toFixed(2));
+      remainingToApply = Math.max(0, Number((remainingToApply - due).toFixed(2)));
     }
   });
 
+  if (loan.balance <= 0) {
+    loan.status = 'Paid';
+  }
+
+  db.payments = db.payments || [];
+  db.payments.push({
+    id: 'pay_' + Date.now(),
+    loanId: loan.id,
+    borrowerId: loan.borrowerId,
+    amount: payAmt,
+    method: 'GCash',
+    refNo: proof.refNo || '',
+    proofId: proof.id,
+    date: new Date().toISOString().slice(0, 10)
+  });
+
+  proof.status = 'Confirmed';
+  proof.confirmedAt = new Date().toISOString();
+
+  if (typeof saveDB === 'function') {
+    await saveDB();
+  }
+
+  renderAdminPaymentProofs();
+  if (typeof renderPosTab === 'function') renderPosTab();
+  if (typeof renderDueMonitorTab === 'function') renderDueMonitorTab();
+  if (typeof renderBorrowersTab === 'function') renderBorrowersTab();
+  if (typeof renderBorrowerView === 'function') renderBorrowerView();
+  if (typeof showToast === 'function') {
+    showToast(`Confirmed ₱${payAmt.toFixed(2)} and deducted from loan balance.`);
+  } else {
+    alert(`Confirmed ₱${payAmt.toFixed(2)} and deducted from loan balance.`);
+  }
+}
+
+async function rejectAdminPaymentProof(proofId) {
+  db.paymentProofs = db.paymentProofs || [];
+  const proof = db.paymentProofs.find(p => p.id === proofId);
+  if (!proof) return;
+  proof.status = 'Rejected';
+  if (typeof saveDB === 'function') {
+    await saveDB();
+  }
+  renderAdminPaymentProofs();
+  if (typeof showToast === 'function') showToast('Payment proof rejected.');
+}
   if (loan.balance <= 0) {
     loan.status = 'Paid';
   }
