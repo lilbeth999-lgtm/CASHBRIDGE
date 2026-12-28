@@ -1496,7 +1496,7 @@ if (isApprove && !a.linkedLoanId) {
     const totalPayable = amount + totalInterest;
     const quincenas = Math.max(1, termMonths * 2);
     const perQuincena = totalPayable / quincenas;
-
+if (!Array.isArray(db.loans)) db.loans = [];
     db.loans.push({
       id: loanId,
       applicationId: a.id,
@@ -1519,6 +1519,8 @@ if (isApprove && !a.linkedLoanId) {
       saveDB();
       closeModal('modal-send-offer');
       renderApprovalsTab();
+      if (typeof renderPOS === 'function') renderPOS();
+if (typeof renderAdminPOS === 'function') renderAdminPOS();
       showToast(isApprove ? 'Loan approved with updated amount & interest.' : 'Editable loan offer sent to borrower.');
     }
 
