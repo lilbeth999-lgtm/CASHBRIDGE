@@ -2003,6 +2003,8 @@ async function rejectAdminPaymentProof(proofId) {
   renderAdminPaymentProofs();
   if (typeof showToast === 'function') showToast('Payment proof rejected.');
 }
+    window.confirmAdminPaymentProof = confirmAdminPaymentProof;
+window.rejectAdminPaymentProof = rejectAdminPaymentProof;
 
 window.addEventListener('DOMContentLoaded', () => {
   renderAdminPaymentProofs();
