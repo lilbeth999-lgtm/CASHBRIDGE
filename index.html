@@ -1308,12 +1308,47 @@ function remindBorrower(loanId, channel) {
 
     function deleteLoan(loanId) {
       openConfirmDelete('Delete this loan and its linked ledger entries?', () => {
-        db.loans = db.loans.filter(l => l.id !== loanId);
-        db.ledger = db.ledger.filter(x => x.loanId !== loanId);
-        saveDB();
-        renderAllAdmin();
-        showToast('Loan deleted.');
-      });
+    const targetLoan = (db.loans || []).find(l => l.id === loanId);
+    const linkedLedger = (db.ledger || []).filter(x => x.loanId === loanId);
+    const ledgerInterest = linkedLedger.reduce((sum, x) => {
+      const typeText = String(x.type || x.category || x.label || '').toLowerCase();
+      return typeText.includes('interest') ? sum + Number(x.amount || x.interest || 0) : sum;
+    }, 0);
+    const loanInterest = targetLoan
+      ? Number(
+          targetLoan.interestEarned ??
+          targetLoan.earnedInterest ??
+          Math.max(0, Number(targetLoan.total || 0) - Number(targetLoan.principal || 0))
+        )
+      : 0;
+    const preservedInterest = Math.max(ledgerInterest, loanInterest);
+
+    if (targetLoan && preservedInterest > 0) {
+      if (!Array.isArray(db.realizedInterest)) db.realizedInterest = [];
+      const alreadySaved = db.realizedInterest.some(r => r.loanId === loanId);
+      if (!alreadySaved) {
+        db.realizedInterest.push({
+          id: 'int_' + Date.now() + '_' + loanId,
+          loanId,
+          borrowerName: targetLoan.borrowerName || '',
+          tier: targetLoan.tier || targetLoan.tierName || 'Unassigned',
+          rate: Number(targetLoan.rate || targetLoan.interestRate || 0),
+          amount: preservedInterest,
+          deletedAt: new Date().toISOString()
+        });
+      }
+    }
+
+    db.loans = (db.loans || []).filter(l => l.id !== loanId);
+    db.ledger = (db.ledger || []).filter(x => {
+      if (x.loanId !== loanId) return true;
+      const typeText = String(x.type || x.category || x.label || '').toLowerCase();
+      return typeText.includes('interest');
+    });
+    saveDB();
+    renderAllAdmin();
+    showToast('Loan deleted (earned interest preserved).');
+  });
     }
 
     function openPayModal(loanId) {
