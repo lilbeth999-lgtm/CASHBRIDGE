@@ -1347,8 +1347,6 @@ const isPaid = !!(
         db.withdrawableInterest = Number(db.withdrawableInterest || 0) + interestToCredit;
       }
     }
-      }
-    }
 
     db.loans = (db.loans || []).filter(l => l.id !== loanId);
     db.ledger = (db.ledger || []).filter(x => {
