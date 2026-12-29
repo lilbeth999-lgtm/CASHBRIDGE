@@ -1322,8 +1322,15 @@ function remindBorrower(loanId, channel) {
         )
       : 0;
     const preservedInterest = Math.max(ledgerInterest, loanInterest);
-
-    if (targetLoan && preservedInterest > 0) {
+const isPaid = !!(
+      targetLoan && (
+        Number(targetLoan.balance ?? targetLoan.remainingBalance ?? 0) <= 0 ||
+        /paid|completed|settled|closed/i.test(String(targetLoan.status || ''))
+      )
+    );
+    const interestToCredit = isPaid ? preservedInterest : 0;
+ 
+    if (targetLoan && isPaid && interestToCredit > 0) {
       if (!Array.isArray(db.realizedInterest)) db.realizedInterest = [];
       const alreadySaved = db.realizedInterest.some(r => r.loanId === loanId);
       if (!alreadySaved) {
@@ -1333,9 +1340,13 @@ function remindBorrower(loanId, channel) {
           borrowerName: targetLoan.borrowerName || '',
           tier: targetLoan.tier || targetLoan.tierName || 'Unassigned',
           rate: Number(targetLoan.rate || targetLoan.interestRate || 0),
-          amount: preservedInterest,
+          amount: interestToCredit,
+          withdrawn: false,
           deletedAt: new Date().toISOString()
         });
+        db.withdrawableInterest = Number(db.withdrawableInterest || 0) + interestToCredit;
+      }
+    }
       }
     }
 
