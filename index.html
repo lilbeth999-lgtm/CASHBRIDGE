@@ -1979,6 +1979,11 @@ async function confirmAdminPaymentProof(proofId) {
     proofId: proof.id,
     date: new Date().toISOString().slice(0, 10)
   });
+  loan.paidTotal = Number((Number(loan.paidTotal || 0) + payAmt).toFixed(2));
+proof.status = 'Confirmed';
+proof.confirmedAt = new Date().toISOString();
+
+if (typeof saveDB === 'function') await saveDB();
 
   renderAdminPaymentProofs();
   if (typeof renderPosTab === 'function') renderPosTab();
