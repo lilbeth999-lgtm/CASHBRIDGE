@@ -1173,7 +1173,14 @@ if (typeof cbUpdateLoanCalculator === 'function') {
       document.getElementById('kpi-onhand').textContent = money(getAutoOnHand());
       document.getElementById('kpi-collected').textContent = money(collected);
       document.getElementById('kpi-active-count').textContent = `${db.loans.filter(l => l.status === 'Active').length} active loans`;
-
+const withdrawableInterest = Number(db.withdrawableInterest || 0);
+  const realizedRecords = Array.isArray(db.realizedInterest) ? db.realizedInterest : [];
+  const withdrawableEl = document.getElementById('kpi-withdrawable-interest');
+  const realizedCountEl = document.getElementById('kpi-realized-interest-count');
+  if (withdrawableEl) withdrawableEl.textContent = money(withdrawableInterest);
+  if (realizedCountEl) {
+    realizedCountEl.textContent = `${realizedRecords.length} paid ${realizedRecords.length === 1 ? 'loan' : 'loans'} archived`;
+  }
       renderAdminBorrowerNotifications();
       renderPosTab();
       renderForecastTab();
