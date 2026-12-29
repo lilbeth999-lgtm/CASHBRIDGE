@@ -322,7 +322,16 @@
           <p id="kpi-active-count" class="text-[11px] text-slate-400 mt-0.5">0 active loans</p>
         </div>
       </div>
-
+<div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-slate-500 uppercase">Withdrawable Interest</p>
+              <p id="kpi-withdrawable-interest" class="text-2xl font-extrabold text-emerald-700 mt-1">₱0.00</p>
+              <p id="kpi-realized-interest-count" class="text-[11px] text-slate-400 mt-0.5">0 paid loans archived</p>
+            </div>
+            <button onclick="withdrawInterestToGcash()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200">
+              Withdraw
+            </button>
+          </div>
       <!-- Admin Notifications from Borrowers -->
       <div id="admin-borrower-notifs-card" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 hidden">
         <div class="flex items-center justify-between mb-3">
