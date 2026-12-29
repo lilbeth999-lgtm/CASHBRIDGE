@@ -2182,8 +2182,8 @@ async function submitBorrowerPaymentProof(event) {
     const proofRecord = {
       id: 'proof_' + Date.now(),
       loanId: loan.id,
-      borrowerId: loan.borrowerId || currentBorrower?.id || '',
-      borrowerName: currentBorrower?.name || 'Borrower',
+      borrowerId: loan.borrowerId || (typeof activeBorrower !== 'undefined' && activeBorrower?.id) || '',
+    borrowerName: loan.borrowerName || (typeof activeBorrower !== 'undefined' && activeBorrower?.name) || (db.borrowers || []).find(b => b.id === (loan.borrowerId || ''))?.name || 'Borrower',
       amount: Number(amount.toFixed(2)),
       refNo,
       proofDataUrl,
