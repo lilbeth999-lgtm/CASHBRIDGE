@@ -1987,6 +1987,17 @@ if (typeof saveDB === 'function') await saveDB();
 
   renderAdminPaymentProofs();
   if (typeof renderPosTab === 'function') renderPosTab();
+  const confirmedSum = (db.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+const kpiCollectedEl = document.getElementById('kpi-collected');
+if (kpiCollectedEl) {
+  kpiCollectedEl.textContent = '₱' + confirmedSum.toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+if (typeof renderDashboard === 'function') renderDashboard();
+if (typeof renderKPIs === 'function') renderKPIs();
+if (typeof renderAdminKPIs === 'function') renderAdminKPIs();
   if (typeof renderDueMonitorTab === 'function') renderDueMonitorTab();
   if (typeof renderBorrowersTab === 'function') renderBorrowersTab();
   if (typeof renderBorrowerView === 'function') renderBorrowerView();
