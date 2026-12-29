@@ -1899,13 +1899,14 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
         if (typeof renderAdminPaymentProofs === "function") {
           renderAdminPaymentProofs();
         }
-        if (typeof renderBorrowerView === "function") {
+       if (typeof renderBorrowerView === "function") {
           renderBorrowerView();
         }
-            isApplyingRemote = false;
-          }
+        } finally {
+          isApplyingRemote = false;
+        }
         });
-      } catch (e) {
+    } catch (e) {
         console.error("Cloud sync error:", e);
       }
     }
