@@ -2010,28 +2010,6 @@ async function rejectAdminPaymentProof(proofId) {
   renderAdminPaymentProofs();
   if (typeof showToast === 'function') showToast('Payment proof rejected.');
 }
-  if (loan.balance <= 0) {
-    loan.status = 'Paid';
-  }
-
-  proof.status = 'Confirmed';
-  proof.confirmedAt = new Date().toISOString();
-
-  if (typeof saveDB === 'function') await saveDB();
-  renderAdminPaymentProofs();
-  if (typeof renderAdminView === 'function') renderAdminView();
-  if (typeof renderBorrowerView === 'function') renderBorrowerView();
-  if (typeof showToast === 'function') showToast(`Confirmed ${money(payAmt)} and deducted from loan balance!`);
-}
-
-async function rejectAdminPaymentProof(proofId) {
-  const proof = (db.paymentProofs || []).find(p => p.id === proofId);
-  if (!proof) return;
-  proof.status = 'Rejected';
-  if (typeof saveDB === 'function') await saveDB();
-  renderAdminPaymentProofs();
-  if (typeof showToast === 'function') showToast('Payment proof rejected.');
-}
 
 window.addEventListener('DOMContentLoaded', () => {
   renderAdminPaymentProofs();
