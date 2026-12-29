@@ -2228,23 +2228,6 @@ async function submitBorrowerPaymentProof(event) {
   }
 }
 
-  db.paymentProofs = db.paymentProofs || [];
-  db.paymentProofs.push({
-    id: 'proof_' + Date.now(),
-    loanId: loan.id,
-    borrowerId: loan.borrowerId,
-    amount,
-    refNo,
-    proofDataUrl,
-    status: 'Pending Admin Confirmation',
-    createdAt: new Date().toISOString()
-  });
-
-  if (typeof saveDB === 'function') await saveDB();
-  closeBorrowerPayModal();
-  if (typeof renderBorrowerView === 'function') renderBorrowerView();
-  if (typeof showToast === 'function') showToast('Payment proof sent! Waiting for admin confirmation.');
-}
 </script>
   <!-- Borrower Payment Proof Modal -->
 <div id="modal-borrower-pay" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
