@@ -1359,7 +1359,39 @@ const isPaid = !!(
     showToast('Loan deleted (earned interest preserved).');
   });
     }
+function withdrawInterestToGcash() {
+  const amount = Number(db.withdrawableInterest || 0);
+  if (amount <= 0) {
+    if (typeof showToast === 'function') showToast('No withdrawable interest available.');
+    return;
+  }
 
+  db.withdrawableInterest = 0;
+  if (typeof db.gcashOnHand === 'number' || 'gcashOnHand' in db) {
+    db.gcashOnHand = Number(db.gcashOnHand || 0) + amount;
+  } else {
+    db.cashOnHand = Number(db.cashOnHand || 0) + amount;
+  }
+
+  if (!Array.isArray(db.interestWithdrawals)) db.interestWithdrawals = [];
+  db.interestWithdrawals.push({
+    id: 'wdr_' + Date.now(),
+    channel: 'GCash',
+    amount,
+    withdrawnAt: new Date().toISOString()
+  });
+
+  if (Array.isArray(db.realizedInterest)) {
+    db.realizedInterest.forEach(r => { r.withdrawn = true; });
+  }
+
+  if (typeof saveDB === 'function') saveDB();
+  if (typeof renderAllAdmin === 'function') renderAllAdmin();
+  if (typeof showToast === 'function') {
+    showToast(`Withdrew ₱${amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} to GCash On-Hand.`);
+  }
+}
+  
     function openPayModal(loanId) {
       const l = db.loans.find(x => x.id === loanId);
       if (!l) return;
