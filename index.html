@@ -1876,12 +1876,32 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
           if (raw === JSON.stringify(db)) return;
           isApplyingRemote = true;
           try {
-            db = Object.assign(defaultDB(), JSON.parse(raw));
-            window.db = db;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-            if (typeof adminUnlocked !== "undefined" && adminUnlocked) renderAllAdmin();
-            else if (typeof renderBorrowerView === "function") renderBorrowerView();
-          } finally {
+           const parsed = JSON.parse(raw);
+        db = Object.assign(defaultDB(), parsed);
+        if (!Array.isArray(db.paymentProofs)) db.paymentProofs = [];
+        try {
+          const backupRaw = localStorage.getItem('cashbridge_payment_proofs_backup');
+          if (backupRaw) {
+            const backupProofs = JSON.parse(backupRaw);
+            if (Array.isArray(backupProofs) && backupProofs.length > db.paymentProofs.length) {
+              const ids = new Set(db.paymentProofs.map(p => p.id));
+              for (const bp of backupProofs) {
+                if (bp && bp.id && !ids.has(bp.id)) db.paymentProofs.push(bp);
+              }
+            }
+          }
+        } catch (_) {}
+        window.db = db;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        if (typeof adminUnlocked !== "undefined" && adminUnlocked && typeof renderAllAdmin === "function") {
+          renderAllAdmin();
+        }
+        if (typeof renderAdminPaymentProofs === "function") {
+          renderAdminPaymentProofs();
+        }
+        if (typeof renderBorrowerView === "function") {
+          renderBorrowerView();
+        }
             isApplyingRemote = false;
           }
         });
