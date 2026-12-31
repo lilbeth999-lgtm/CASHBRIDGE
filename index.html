@@ -1623,10 +1623,10 @@ function getRealizedInterestForMonthAndRate(monthKey, rate) {
       if (!rec) return;
       const recRate = Number(rec.rate ?? rec.interestRate ?? 0);
       if (recRate !== targetRate) return;
-      const recMonth = getForecastMonthKey(
-        rec.month || rec.paidAt || rec.archivedAt || rec.date || rec.createdAt
-      );
-      if (recMonth !== monthKey) return;
+     const recMonth = getForecastMonthKey(
+  rec.month || rec.deletedAt || rec.paidAt || rec.archivedAt || rec.date || rec.createdAt
+);
+if (!recMonth || recMonth !== monthKey) return;
 
       const dedupeId = rec.loanId || rec.id || '';
       if (dedupeId && seenIds.has(dedupeId)) return;
