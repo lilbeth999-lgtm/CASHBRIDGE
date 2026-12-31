@@ -427,9 +427,12 @@
       <!-- TAB: SALES FORECAST -->
       <div id="tab-forecast" class="admin-tab-panel hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-extrabold text-slate-900 text-base">Sales Forecast by Interest Tier</h3>
-          <button onclick="exportDepartmentExcel('forecast')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
+        <h3 class="font-extrabold text-slate-900 text-base">Monthly Sales Forecast by Interest Tier</h3>
+        <div class="flex flex-wrap items-center gap-2">
+            <input type="month" id="forecastMonthPicker" onchange="renderForecast()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white">
+            <button onclick="exportDepartmentExcel('forecast')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel (.xls)</button>
         </div>
+    </div>
         <div id="forecast-content" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
 
@@ -1473,23 +1476,127 @@ function withdrawInterestToGcash() {
       renderAllAdmin();
     }
 
-    function renderForecastTab() {
-      document.getElementById('forecast-content').innerHTML = TIERS.map(rate => {
-        const items = db.loans.filter(l => l.status === 'Active' && Number(l.rate) === rate);
-        const principalSum = items.reduce((s, l) => s + Number(l.principal || 0), 0);
-        const totalSum = items.reduce((s, l) => s + Number(l.total || 0), 0);
-        const profit = totalSum - principalSum;
-        return `
-          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1">
-            <h4 class="font-extrabold text-slate-900">${getInterestTierLabel(rate)}</h4>
-            <p class="text-xs text-slate-600">Active Loans: <strong>${items.length}</strong></p>
-            <p class="text-xs text-slate-600">Total Principal: <strong>${money(principalSum)}</strong></p>
-            <p class="text-xs text-slate-600">Expected Return: <strong>${money(totalSum)}</strong></p>
-            <p class="text-sm font-bold text-emerald-700">Projected Profit: ${money(profit)}</p>
-          </div>`;
-      }).join('');
-    }
+    const FORECAST_ARCHIVE_KEY = 'cashbridge_monthly_forecast_interest_v1';
 
+function getForecastMonthKey(dateValue) {
+  const d = dateValue ? new Date(dateValue) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function loadArchivedForecastInterest() {
+  try {
+    const raw = localStorage.getItem(FORECAST_ARCHIVE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveArchivedForecastInterest(archiveObj) {
+  localStorage.setItem(FORECAST_ARCHIVE_KEY, JSON.stringify(archiveObj));
+  if (typeof saveToCloud === 'function') {
+    saveToCloud();
+  }
+}
+
+function recordPaidLoanInterestForForecast(loan) {
+  if (!loan) return;
+  const principal = Number(loan.principal || 0);
+  const total = Number(loan.total || principal);
+  const earnedInterest = Math.max(0, total - principal);
+  const rate = Number(loan.rate ?? 0);
+  const monthKey = getForecastMonthKey(loan.paidAt || loan.updatedAt || loan.datePaid || loan.createdAt);
+
+  const archive = loadArchivedForecastInterest();
+  if (!archive[monthKey]) archive[monthKey] = {};
+  const currentEarned = Number(archive[monthKey][rate] || 0);
+
+  // Guard against double-counting if the same loan id is archived twice
+  archive._archivedLoanIds = archive._archivedLoanIds || {};
+  const dedupeKey = `${monthKey}_${rate}_${loan.id || loan.code || ''}`;
+  if (loan.id && archive._archivedLoanIds[dedupeKey]) return;
+
+  archive[monthKey][rate] = currentEarned + earnedInterest;
+  if (loan.id) archive._archivedLoanIds[dedupeKey] = true;
+
+  saveArchivedForecastInterest(archive);
+}
+   function getLoanMonthKey(loan) {
+  return getForecastMonthKey(
+    loan?.paidAt || loan?.datePaid || loan?.updatedAt || loan?.createdAt || loan?.date
+  );
+}
+
+function getRealizedInterestForMonthAndRate(monthKey, rate) {
+  const targetRate = Number(rate);
+  let fromDb = 0;
+
+  if (typeof db !== 'undefined' && Array.isArray(db.realizedInterest)) {
+    const seenIds = new Set();
+    db.realizedInterest.forEach(rec => {
+      if (!rec) return;
+      const recRate = Number(rec.rate ?? rec.interestRate ?? 0);
+      if (recRate !== targetRate) return;
+      const recMonth = getForecastMonthKey(
+        rec.month || rec.paidAt || rec.archivedAt || rec.date || rec.createdAt
+      );
+      if (recMonth !== monthKey) return;
+
+      const dedupeId = rec.loanId || rec.id || '';
+      if (dedupeId && seenIds.has(dedupeId)) return;
+      if (dedupeId) seenIds.add(dedupeId);
+
+      const interest = rec.interestEarned != null
+        ? Number(rec.interestEarned)
+        : Math.max(0, Number(rec.total || 0) - Number(rec.principal || 0));
+      fromDb += Math.max(0, interest);
+    });
+  }
+
+  const archive = loadArchivedForecastInterest();
+  const fromArchive = Number(archive?.[monthKey]?.[targetRate] || 0);
+
+  return Math.max(fromDb, fromArchive);
+}
+
+function renderForecastTab() {
+  const picker = document.getElementById('forecastMonthPicker');
+  const defaultMonth = getForecastMonthKey(new Date());
+  if (picker && !picker.value) {
+    picker.value = defaultMonth;
+  }
+  const selectedMonth = (picker && picker.value) || defaultMonth;
+
+  const container = document.getElementById('forecast-content');
+  if (!container) return;
+
+  container.innerHTML = TIERS.map(rate => {
+    const items = db.loans.filter(
+      l => l.status === 'Active' && Number(l.rate) === rate && getLoanMonthKey(l) === selectedMonth
+    );
+    const principalSum = items.reduce((s, l) => s + Number(l.principal || 0), 0);
+    const totalSum = items.reduce((s, l) => s + Number(l.total || 0), 0);
+    const activeProfit = Math.max(0, totalSum - principalSum);
+    const archivedInterest = getRealizedInterestForMonthAndRate(selectedMonth, rate);
+    const totalProfit = activeProfit + archivedInterest;
+
+    return `
+      <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1">
+        <h4 class="font-extrabold text-slate-900">${getInterestTierLabel(rate)}</h4>
+        <p class="text-xs text-slate-600">Active Loans (${selectedMonth}): <strong>${items.length}</strong></p>
+        <p class="text-xs text-slate-600">Total Principal: <strong>${money(principalSum)}</strong></p>
+        <p class="text-xs text-slate-600">Expected Return: <strong>${money(totalSum)}</strong></p>
+        <p class="text-xs text-slate-500">Kept Interest (Deleted/Paid): <strong>${money(archivedInterest)}</strong></p>
+        <p class="text-sm font-bold text-emerald-700">Monthly Profit: ${money(totalProfit)}</p>
+      </div>
+    `;
+  }).join('');
+}
     function renderLedgerTab() {
       const wrap = document.getElementById('ledger-table-wrap');
       if (db.ledger.length === 0) { wrap.innerHTML = '<p class="text-xs text-slate-400">No ledger entries yet.</p>'; return; }
