@@ -935,6 +935,56 @@
       updateHeaderAccess();
       showToast('Logged out safely.');
     }
+    function openBorrowerChangePinModal() {
+  const err = document.getElementById('borrower-pin-error');
+  if (err) { err.textContent = ''; err.classList.add('hidden'); }
+  ['borrower-current-pin', 'borrower-new-pin', 'borrower-confirm-pin'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('borrower-pin-modal')?.classList.remove('hidden');
+}
+
+function closeBorrowerChangePinModal() {
+  document.getElementById('borrower-pin-modal')?.classList.add('hidden');
+}
+
+async function submitBorrowerPinChange() {
+  const errEl = document.getElementById('borrower-pin-error');
+  const showErr = (msg) => {
+    if (!errEl) return;
+    errEl.textContent = msg;
+    errEl.classList.remove('hidden');
+  };
+
+  const b = (db.borrowers || []).find(x => x.id === currentBorrowerId);
+  if (!b) return showErr('Borrower session expired. Please log in again.');
+
+  const currPin = (document.getElementById('borrower-current-pin')?.value || '').trim();
+  const newPin  = (document.getElementById('borrower-new-pin')?.value || '').trim();
+  const confPin = (document.getElementById('borrower-confirm-pin')?.value || '').trim();
+
+  const existingPin = String(b.pin ?? b.passcode ?? '');
+  if (currPin !== existingPin) return showErr('Current PIN is incorrect.');
+  if (!/^\d{4,6}$/.test(newPin)) return showErr('New PIN must be 4 to 6 digits.');
+  if (newPin !== confPin) return showErr('New PIN and confirmation do not match.');
+  if (newPin === existingPin) return showErr('Choose a different PIN from your current one.');
+
+  b.pin = newPin;
+  if ('passcode' in b) b.passcode = newPin;
+  b.pinUpdatedAt = new Date().toISOString();
+
+  if (typeof saveDB === 'function') {
+    await saveDB();
+  } else if (typeof syncToCloud === 'function') {
+    await syncToCloud();
+  }
+
+  closeBorrowerChangePinModal();
+  if (typeof showToast === 'function') {
+    showToast('PIN updated successfully.');
+  }
+}
 
     function renderBorrowerView() {
       const authWrap = document.getElementById('borrower-auth-wrap');
