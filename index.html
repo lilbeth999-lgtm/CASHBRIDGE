@@ -25,13 +25,12 @@
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     @media print { .no-print { display: none !important; } }
-
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
   <!-- TOP NAVIGATION -->
- <header class="bg-gradient-to-r from-indigo-700 via-violet-700 to-teal-600 text-white shadow-lg sticky top-0 z-40 no-print">
+  <header class="bg-gradient-to-r from-indigo-700 via-violet-700 to-teal-600 text-white shadow-lg sticky top-0 z-40 no-print">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('borrower')">
         <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center font-extrabold text-xl shadow">CB</div>
@@ -59,7 +58,7 @@
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-2xl border border-slate-700"></div>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 min-w-0 w-full max-w-7xl mx-auto px-3 sm:px-6 py-6 overflow-x-hidden">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
 
     <!-- ===================== BORROWER PORTAL ===================== -->
     <section id="view-borrower" class="fade-in">
@@ -319,14 +318,12 @@
           </div>
           <button onclick="openEditAmountModal('onhand')" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold">Edit</button>
         </div>
-        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-bold text-slate-500 uppercase">Total Collected</p>
-            <p id="kpi-collected" class="text-2xl font-extrabold text-indigo-700 mt-1">₱0.00</p>
-            <p id="kpi-active-count" class="text-[11px] text-slate-400 mt-0.5">0 active loans</p>
-          </div>
-          <button onclick="openEditCollectedModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Edit</button>
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+          <p class="text-xs font-bold text-slate-500 uppercase">Total Collected</p>
+          <p id="kpi-collected" class="text-2xl font-extrabold text-indigo-700 mt-1">₱0.00</p>
+          <p id="kpi-active-count" class="text-[11px] text-slate-400 mt-0.5">0 active loans</p>
         </div>
+      </div>
 <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
             <div>
               <p class="text-xs font-bold text-slate-500 uppercase">Withdrawable Interest</p>
@@ -1212,27 +1209,6 @@ if (typeof cbUpdateLoanCalculator === 'function') {
     function openChangePinModal() {
       document.getElementById('modal-change-pin').classList.remove('hidden');
     }
-    function openEditCollectedModal() {
-  const current = (db.collectedOverride !== null && db.collectedOverride !== undefined && db.collectedOverride !== '')
-    ? String(db.collectedOverride)
-    : '';
-  const input = prompt('Enter Total Collected amount (leave blank to reset to Auto-calculated):', current);
-  if (input === null) return;
-  const trimmed = input.trim().replace(/[,₱\s]/g, '');
-  if (trimmed === '') {
-    delete db.collectedOverride;
-  } else {
-    const val = Number(trimmed);
-    if (!Number.isFinite(val) || val < 0) {
-      showToast('Please enter a valid number.');
-      return;
-    }
-    db.collectedOverride = val;
-  }
-  if (typeof saveDB === 'function') saveDB();
-  renderAllAdmin();
-  showToast(trimmed === '' ? 'Total Collected reset to auto.' : 'Total Collected updated.');
-}
 
     function handleChangePin(e) {
       e.preventDefault();
