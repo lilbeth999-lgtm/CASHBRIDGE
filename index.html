@@ -330,9 +330,9 @@
               <p id="kpi-withdrawable-interest" class="text-2xl font-extrabold text-emerald-700 mt-1">₱0.00</p>
               <p id="kpi-realized-interest-count" class="text-[11px] text-slate-400 mt-0.5">0 paid loans archived</p>
             </div>
-            <button onclick="withdrawInterestToGcash()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200">
-              Withdraw
-            </button>
+           <button onclick="withdrawInterestToCashOnHand()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700">
+  Withdraw
+</button>
           </div>
       <!-- Admin Notifications from Borrowers -->
       <div id="admin-borrower-notifs-card" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 hidden">
@@ -1454,7 +1454,7 @@ const isPaid = !!(
     showToast('Loan deleted (earned interest preserved).');
   });
     }
-function withdrawInterestToGcash() {
+function withdrawInterestToCashOnHand() {
   const amount = Number(db.withdrawableInterest || 0);
   if (amount <= 0) {
     if (typeof showToast === 'function') showToast('No withdrawable interest available.');
@@ -1462,16 +1462,12 @@ function withdrawInterestToGcash() {
   }
 
   db.withdrawableInterest = 0;
-  if (typeof db.gcashOnHand === 'number' || 'gcashOnHand' in db) {
-    db.gcashOnHand = Number(db.gcashOnHand || 0) + amount;
-  } else {
-    db.cashOnHand = Number(db.cashOnHand || 0) + amount;
-  }
+  db.cashOnHand = Number(db.cashOnHand || 0) + amount;
 
   if (!Array.isArray(db.interestWithdrawals)) db.interestWithdrawals = [];
   db.interestWithdrawals.push({
     id: 'wdr_' + Date.now(),
-    channel: 'GCash',
+    channel: 'Cash on Hand',
     amount,
     withdrawnAt: new Date().toISOString()
   });
