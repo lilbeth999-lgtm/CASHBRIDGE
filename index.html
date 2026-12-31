@@ -932,13 +932,23 @@
       updateHeaderAccess();
     }
 
-    function logoutBorrower() {
-      currentBorrowerId = null;
-      document.getElementById('login-password').value = '';
-      renderBorrowerView();
-      updateHeaderAccess();
-      showToast('Logged out safely.');
-    }
+    async function logoutBorrower() {
+  if (typeof saveDB === 'function') saveDB();
+  if (window._lastCloudSavePromise) {
+    try {
+      await Promise.race([
+        window._lastCloudSavePromise,
+        new Promise((resolve) => setTimeout(resolve, 2500))
+      ]);
+    } catch (_) {}
+  }
+  currentBorrowerId = null;
+  document.getElementById('login-password').value = '';
+  renderBorrowerView();
+  updateHeaderAccess();
+  showToast('Logged out safely.');
+}
+
     function openBorrowerChangePinModal() {
   const err = document.getElementById('borrower-pin-error');
   if (err) { err.textContent = ''; err.classList.add('hidden'); }
