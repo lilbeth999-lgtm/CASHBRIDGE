@@ -1498,25 +1498,31 @@ const isPaid = !!(
         /paid|completed|settled|closed/i.test(String(targetLoan.status || ''))
       )
     );
-    const interestToCredit = isPaid ? preservedInterest : 0;
- 
-    if (targetLoan && isPaid && interestToCredit > 0) {
-      if (!Array.isArray(db.realizedInterest)) db.realizedInterest = [];
-      const alreadySaved = db.realizedInterest.some(r => r.loanId === loanId);
-      if (!alreadySaved) {
-        db.realizedInterest.push({
-          id: 'int_' + Date.now() + '_' + loanId,
-          loanId,
-          borrowerName: targetLoan.borrowerName || '',
-          tier: targetLoan.tier || targetLoan.tierName || 'Unassigned',
-          rate: Number(targetLoan.rate || targetLoan.interestRate || 0),
-          amount: interestToCredit,
-          withdrawn: false,
-          deletedAt: new Date().toISOString()
-        });
-        db.withdrawableInterest = Number(db.withdrawableInterest || 0) + interestToCredit;
+  const fallbackRate = Number(targetLoan?.rate ?? targetLoan?.interestRate ?? 0);
+      const fallbackInterest = targetLoan
+        ? Number(((Number(targetLoan.principal || 0) * fallbackRate) / 100).toFixed(2))
+        : 0;
+      const effectiveInterest = preservedInterest > 0 ? preservedInterest : fallbackInterest;
+      const interestToCredit = isPaid ? effectiveInterest : 0;
+      const normalizedLoanId = String(loanId);
+
+      if (targetLoan && isPaid && interestToCredit > 0) {
+        if (!Array.isArray(db.realizedInterest)) db.realizedInterest = [];
+        const alreadySaved = db.realizedInterest.some(r => String(r.loanId) === normalizedLoanId);
+        if (!alreadySaved) {
+          db.realizedInterest.push({
+            id: 'int_' + Date.now() + '_' + normalizedLoanId,
+            loanId,
+            borrowerName: targetLoan.borrowerName || '',
+            tier: targetLoan.tier || targetLoan.tierName || 'Unassigned',
+            rate: fallbackRate,
+            amount: interestToCredit,
+            withdrawn: false,
+            deletedAt: new Date().toISOString()
+          });
+          db.withdrawableInterest = Number((Number(db.withdrawableInterest || 0) + interestToCredit).toFixed(2));
+        }
       }
-    }
 
     db.loans = (db.loans || []).filter(l => l.id !== loanId);
     db.ledger = (db.ledger || []).filter(x => {
