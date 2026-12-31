@@ -318,10 +318,13 @@
           </div>
           <button onclick="openEditAmountModal('onhand')" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold">Edit</button>
         </div>
-        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
-          <p class="text-xs font-bold text-slate-500 uppercase">Total Collected</p>
-          <p id="kpi-collected" class="text-2xl font-extrabold text-indigo-700 mt-1">₱0.00</p>
-          <p id="kpi-active-count" class="text-[11px] text-slate-400 mt-0.5">0 active loans</p>
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase">Total Collected</p>
+            <p id="kpi-collected" class="text-2xl font-extrabold text-indigo-700 mt-1">₱0.00</p>
+            <p id="kpi-active-count" class="text-[11px] text-slate-400 mt-0.5">0 active loans</p>
+          </div>
+          <button onclick="openEditAmountModal('collected')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0">Edit</button>
         </div>
       </div>
 <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
@@ -1226,12 +1229,38 @@ if (typeof cbUpdateLoanCalculator === 'function') {
       setTimeout(() => { btn.textContent = 'Save All Changes'; showToast('All data saved.'); }, 350);
     }
 
-    function openEditAmountModal(type) {
-      currentEditAmountType = type;
-      document.getElementById('edit-amount-title').textContent = type === 'capital' ? 'Edit Total Capital (₱)' : 'Edit Money On Hand (GCash)';
-      document.getElementById('edit-amount-input').value = type === 'capital' ? Number(db.capital || 0) : getAutoOnHand();
-      document.getElementById('modal-edit-amount').classList.remove('hidden');
-    }
+   function openEditAmountModal(type) {
+  currentEditAmountType = type;
+  const titleEl = document.getElementById('edit-amount-title');
+  const inputEl = document.getElementById('edit-amount-input');
+  if (type === 'capital') {
+    titleEl.textContent = 'Edit Total Capital (₱)';
+    inputEl.value = Number(db.capital || 0);
+  } else if (type === 'collected') {
+    titleEl.textContent = 'Edit Total Collected (₱)';
+    inputEl.value = getAutoCollectedTotal();
+  } else {
+    titleEl.textContent = 'Edit Money On Hand (GCash)';
+    inputEl.value = getAutoOnHand();
+  }
+  document.getElementById('modal-edit-amount').classList.remove('hidden');
+}
+
+function saveEditAmount() {
+  const val = Number(document.getElementById('edit-amount-input').value || 0);
+  if (currentEditAmountType === 'capital') {
+    db.capital = val;
+  } else if (currentEditAmountType === 'collected') {
+    const autoBase = getAutoCollectedTotal() - Number(db.collectedOffset || 0);
+    db.collectedOffset = val - autoBase;
+  } else {
+    const autoBase = getAutoOnHand() - Number(db.onHandOffset || 0);
+    db.onHandOffset = val - autoBase;
+  }
+  saveDB();
+  if (typeof closeEditAmountModal === 'function') closeEditAmountModal();
+  if (typeof renderAllAdmin === 'function') renderAllAdmin();
+}
 
     function saveEditAmount() {
       const val = Number(document.getElementById('edit-amount-input').value || 0);
