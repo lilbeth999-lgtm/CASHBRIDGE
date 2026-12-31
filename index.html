@@ -1265,13 +1265,28 @@ if (typeof cbUpdateLoanCalculator === 'function') {
     }
 
     function renderAllAdmin() {
-     const activeLoanIds = new Set(db.loans.map(l => l.id));
-  const collected = db.ledger
-    .filter(x => x.type === 'Payment' && activeLoanIds.has(x.loanId))
+     const activeLoans = Array.isArray(db.loans) ? db.loans : [];
+  const activeLoanIds = new Set(
+    activeLoans.filter(l => l.status !== 'Paid' && l.status !== 'Archived').map(l => l.id)
+  );
+  const paymentSource = Array.isArray(db.payments) && db.payments.length ? db.payments : (db.ledger || []);
+  const seenProofs = new Set();
+  const collected = paymentSource
+    .filter(x => {
+      if (!x) return false;
+      if (paymentSource === db.ledger && x.type !== 'Payment') return false;
+      if (x.status === 'Rejected' || x.status === 'Void') return false;
+      if (x.loanId && activeLoanIds.size && !activeLoanIds.has(x.loanId)) return false;
+      if (x.proofId) {
+        if (seenProofs.has(x.proofId)) return false;
+        seenProofs.add(x.proofId);
+      }
+      return true;
+    })
     .reduce((s, x) => s + Number(x.amount || 0), 0);
-      document.getElementById('kpi-capital').textContent = money(db.capital);
-      document.getElementById('kpi-onhand').textContent = money(getAutoOnHand());
-      document.getElementById('kpi-collected').textContent = money(collected);
+  document.getElementById('kpi-capital').textContent = money(db.capital);
+  document.getElementById('kpi-onhand').textContent = money(getAutoOnHand());
+  document.getElementById('kpi-collected').textContent = money(collected);
       document.getElementById('kpi-active-count').textContent = `${db.loans.filter(l => l.status === 'Active').length} active loans`;
 const withdrawableInterest = Number(db.withdrawableInterest || 0);
   const realizedRecords = Array.isArray(db.realizedInterest) ? db.realizedInterest : [];
