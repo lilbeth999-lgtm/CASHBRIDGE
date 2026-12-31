@@ -964,14 +964,15 @@ async function submitBorrowerPinChange() {
   const newPin  = (document.getElementById('borrower-new-pin')?.value || '').trim();
   const confPin = (document.getElementById('borrower-confirm-pin')?.value || '').trim();
 
-  const existingPin = String(b.pin ?? b.passcode ?? '');
+  const existingPin = String(b.pin ?? b.passcode ?? b.password ?? '').trim();
   if (currPin !== existingPin) return showErr('Current PIN is incorrect.');
   if (!/^\d{4,6}$/.test(newPin)) return showErr('New PIN must be 4 to 6 digits.');
   if (newPin !== confPin) return showErr('New PIN and confirmation do not match.');
   if (newPin === existingPin) return showErr('Choose a different PIN from your current one.');
 
-  b.pin = newPin;
-  if ('passcode' in b) b.passcode = newPin;
+ b.pin = newPin;
+if ('passcode' in b) b.passcode = newPin;
+if ('password' in b) b.password = newPin;
   b.pinUpdatedAt = new Date().toISOString();
 
  try {
