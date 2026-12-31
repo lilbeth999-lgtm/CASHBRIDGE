@@ -1181,12 +1181,17 @@ if (typeof cbUpdateLoanCalculator === 'function') {
       }
     }
 
-    function logoutAdmin() {
-      adminUnlocked = false;
-      document.getElementById('admin-pin-input').value = '';
-      switchView('borrower');
-      showToast('Admin logged out safely.');
-    }
+    async function logoutAdmin() {
+  if (window._lastCloudSavePromise) {
+    try {
+      await window._lastCloudSavePromise;
+    } catch (_) {}
+  }
+  adminUnlocked = false;
+  document.getElementById('admin-pin-input').value = '';
+  switchView('borrower');
+  showToast('Admin logged out safely.');
+}
 
     function openChangePinModal() {
       document.getElementById('modal-change-pin').classList.remove('hidden');
