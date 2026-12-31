@@ -1647,7 +1647,7 @@ function getRealizedInterestForMonthAndRate(monthKey, rate) {
 
   return Math.max(fromDb, fromArchive);
 }
-  syncRealizedInterestToForecastArchive();
+  function renderForecastTab() {syncRealizedInterestToForecastArchive();
   const picker = document.getElementById('forecastMonthPicker');
   const defaultMonth = getForecastMonthKey(new Date());
   if (picker && !picker.value) {
