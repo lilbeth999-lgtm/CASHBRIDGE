@@ -1603,7 +1603,22 @@ function setManualForecastOverride(monthKey, rate, amountOrNull) {
       delete archive._manualOverrides[monthKey];
     }
   } else {
-    archive._manualOverrides[monthKey][key] = Math.max(0, Number(amountOrNull));
+    const newBase = Math.max(0, Number(amountOrNull));
+    archive[monthKey] = archive[monthKey] || {};
+    archive[monthKey][key] = newBase;
+
+    // Also store a baseline offset so syncRealizedInterestToForecastArchive doesn't overwrite
+    // your manual edit with a lower synced total, while still letting new earnings add on top
+    archive._manualBase = archive._manualBase || {};
+    archive._manualBase[monthKey] = archive._manualBase[monthKey] || {};
+    archive._manualBase[monthKey][key] = newBase;
+
+    if (archive._manualOverrides && archive._manualOverrides[monthKey]) {
+      delete archive._manualOverrides[monthKey][key];
+      if (Object.keys(archive._manualOverrides[monthKey]).length === 0) {
+        delete archive._manualOverrides[monthKey];
+      }
+    }
   }
 
   saveArchivedForecastInterest(archive);
@@ -1679,11 +1694,28 @@ function recordPaidLoanInterestForForecast(loan) {
     if (key) archive._archivedLoanIds[`${monthKey}_${rate}_${key}`] = true;
   });
 
+  archive._manualBase = archive._manualBase || {};
+  archive._syncedBaseline = archive._syncedBaseline || {};
+
   Object.keys(syncedTotals).forEach(monthKey => {
     archive[monthKey] = archive[monthKey] || {};
+    archive._syncedBaseline[monthKey] = archive._syncedBaseline[monthKey] || {};
+    const manualMonth = archive._manualBase[monthKey] || {};
+
     Object.keys(syncedTotals[monthKey]).forEach(rate => {
+      const syncedVal = Number(syncedTotals[monthKey][rate] || 0);
       const current = Number(archive[monthKey][rate] || 0);
-      archive[monthKey][rate] = Math.max(current, syncedTotals[monthKey][rate]);
+
+      if (Object.prototype.hasOwnProperty.call(manualMonth, rate)) {
+        const manualBase = Number(manualMonth[rate] || 0);
+        const prevSynced = Number(archive._syncedBaseline[monthKey][rate] || 0);
+        const delta = Math.max(0, syncedVal - prevSynced);
+        archive[monthKey][rate] = Math.max(current, manualBase + delta);
+      } else {
+        archive[monthKey][rate] = Math.max(current, syncedVal);
+      }
+
+      archive._syncedBaseline[monthKey][rate] = syncedVal;
     });
   });
 
