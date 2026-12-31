@@ -1503,7 +1503,53 @@ function saveArchivedForecastInterest(archiveObj) {
     saveToCloud();
   }
 }
+function getManualForecastOverride(monthKey, rate) {
+  const archive = loadArchivedForecastInterest();
+  const val = archive?._manualOverrides?.[monthKey]?.[String(Number(rate))];
+  return val == null || val === '' || Number.isNaN(Number(val)) ? null : Number(val);
+}
 
+function setManualForecastOverride(monthKey, rate, amountOrNull) {
+  const archive = loadArchivedForecastInterest();
+  archive._manualOverrides = archive._manualOverrides || {};
+  archive._manualOverrides[monthKey] = archive._manualOverrides[monthKey] || {};
+  const key = String(Number(rate));
+
+  if (amountOrNull === null || amountOrNull === '' || Number.isNaN(Number(amountOrNull))) {
+    delete archive._manualOverrides[monthKey][key];
+    if (Object.keys(archive._manualOverrides[monthKey]).length === 0) {
+      delete archive._manualOverrides[monthKey];
+    }
+  } else {
+    archive._manualOverrides[monthKey][key] = Math.max(0, Number(amountOrNull));
+  }
+
+  saveArchivedForecastInterest(archive);
+}
+
+function editForecastKeptInterest(monthKey, rate) {
+  const current = getRealizedInterestForMonthAndRate(monthKey, rate);
+  const input = prompt(
+    `Edit Kept Interest (Deleted/Paid) for ${monthKey} (${rate}% tier). Leave blank or type "auto" to reset to synced total:`,
+    String(current)
+  );
+  if (input === null) return;
+
+  const trimmed = input.trim().toLowerCase();
+  if (trimmed === '' || trimmed === 'auto' || trimmed === 'reset') {
+    setManualForecastOverride(monthKey, rate, null);
+  } else {
+    const parsed = Number(trimmed.replace(/[₱,\s]/g, ''));
+    if (Number.isNaN(parsed) || parsed < 0) {
+      alert('Please enter a valid non-negative number.');
+      return;
+    }
+    setManualForecastOverride(monthKey, rate, parsed);
+  }
+
+  if (typeof saveDb === 'function') saveDb();
+  renderForecastTab();
+}
 function recordPaidLoanInterestForForecast(loan) {
   if (!loan) return;
   const principal = Number(loan.principal || 0);
@@ -1593,13 +1639,14 @@ function getRealizedInterestForMonthAndRate(monthKey, rate) {
     });
   }
 
+ const override = getManualForecastOverride(monthKey, targetRate);
+  if (override !== null) return override;
+
   const archive = loadArchivedForecastInterest();
   const fromArchive = Number(archive?.[monthKey]?.[targetRate] || 0);
 
   return Math.max(fromDb, fromArchive);
 }
-
-function renderForecastTab() {
   syncRealizedInterestToForecastArchive();
   const picker = document.getElementById('forecastMonthPicker');
   const defaultMonth = getForecastMonthKey(new Date());
@@ -1620,14 +1667,14 @@ function renderForecastTab() {
     const activeProfit = Math.max(0, totalSum - principalSum);
     const archivedInterest = getRealizedInterestForMonthAndRate(selectedMonth, rate);
     const totalProfit = activeProfit + archivedInterest;
-
+    const hasOverride = getManualForecastOverride(selectedMonth, rate) !== null;
     return `
       <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1">
         <h4 class="font-extrabold text-slate-900">${getInterestTierLabel(rate)}</h4>
         <p class="text-xs text-slate-600">Active Loans (${selectedMonth}): <strong>${items.length}</strong></p>
         <p class="text-xs text-slate-600">Total Principal: <strong>${money(principalSum)}</strong></p>
         <p class="text-xs text-slate-600">Expected Return: <strong>${money(totalSum)}</strong></p>
-        <p class="text-xs text-slate-500">Kept Interest (Deleted/Paid): <strong>${money(archivedInterest)}</strong></p>
+        <p class="text-xs text-slate-500">Kept Interest (Deleted/Paid): <strong>${money(archivedInterest)}</strong> <button type="button" onclick="editForecastKeptInterest('${selectedMonth}', ${rate})" class="ml-1 text-indigo-600 underline cursor-pointer">Edit</button>${hasOverride ? ` <button type="button" onclick="setManualForecastOverride('${selectedMonth}', ${rate}, null); renderForecastTab();" class="ml-1 text-slate-500 underline cursor-pointer">Reset</button>` : ''}</p>
         <p class="text-sm font-bold text-emerald-700">Monthly Profit: ${money(totalProfit)}</p>
       </div>
     `;
