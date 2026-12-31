@@ -2258,7 +2258,7 @@ window.saveDB = function () {
       }
     }
   }
-  setDoc(stateRef, { payload, updatedAt: new Date().toISOString() }).catch((err) => {
+  window._lastCloudSavePromise = setDoc(stateRef, { payload, updatedAt: new Date().toISOString() }).catch((err) => {
     console.error("Firestore saveDB failed:", err);
   });
 };
@@ -2266,6 +2266,7 @@ window.saveDB = function () {
         onSnapshot(stateRef, (docSnap) => {
           if (!docSnap.exists() || !docSnap.data()?.payload) return;
           const raw = docSnap.data().payload;
+          if (docSnap.metadata.hasPendingWrites) return;
           if (raw === JSON.stringify(db)) return;
           isApplyingRemote = true;
           try {
