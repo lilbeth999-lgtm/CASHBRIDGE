@@ -1526,6 +1526,26 @@ function recordPaidLoanInterestForForecast(loan) {
 
   saveArchivedForecastInterest(archive);
 }
+    function syncRealizedInterestToForecastArchive() {
+  if (typeof db === 'undefined' || !Array.isArray(db.realizedInterest)) return;
+  db.realizedInterest.forEach(rec => {
+    if (!rec) return;
+    const principal = Number(rec.principal ?? 0);
+    const total = Number(rec.total ?? principal);
+    const earned = rec.interestEarned != null
+      ? Number(rec.interestEarned)
+      : Math.max(0, total - principal);
+
+    recordPaidLoanInterestForForecast({
+      id: rec.loanId || rec.id || '',
+      code: rec.code || '',
+      rate: rec.rate ?? rec.interestRate ?? 0,
+      principal,
+      total: principal + Math.max(0, earned),
+      paidAt: rec.paidAt || rec.archivedAt || rec.date || rec.createdAt
+    });
+  });
+}
    function getLoanMonthKey(loan) {
   return getForecastMonthKey(
     loan?.paidAt || loan?.datePaid || loan?.updatedAt || loan?.createdAt || loan?.date
@@ -1565,6 +1585,7 @@ function getRealizedInterestForMonthAndRate(monthKey, rate) {
 }
 
 function renderForecastTab() {
+  syncRealizedInterestToForecastArchive();
   const picker = document.getElementById('forecastMonthPicker');
   const defaultMonth = getForecastMonthKey(new Date());
   if (picker && !picker.value) {
