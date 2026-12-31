@@ -974,10 +974,19 @@ async function submitBorrowerPinChange() {
   if ('passcode' in b) b.passcode = newPin;
   b.pinUpdatedAt = new Date().toISOString();
 
-  if (typeof saveDB === 'function') {
-    await saveDB();
-  } else if (typeof syncToCloud === 'function') {
-    await syncToCloud();
+ try {
+    if (typeof saveDB === 'function') {
+      await saveDB();
+    } else if (typeof syncToCloud === 'function') {
+      await syncToCloud();
+    } else if (typeof saveState === 'function') {
+      await saveState();
+    } else {
+      throw new Error('No save function found (saveDB / syncToCloud).');
+    }
+  } catch (err) {
+    console.error('PIN save failed:', err);
+    return showErr('Could not save PIN: ' + (err?.message || err));
   }
 
   closeBorrowerChangePinModal();
