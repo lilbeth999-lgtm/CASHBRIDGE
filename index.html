@@ -1322,14 +1322,19 @@ function saveEditAmount() {
   document.getElementById('kpi-onhand').textContent = money(getAutoOnHand());
   document.getElementById('kpi-collected').textContent = money(getAutoCollectedTotal());
       document.getElementById('kpi-active-count').textContent = `${db.loans.filter(l => l.status === 'Active').length} active loans`;
-const withdrawableInterest = Number(db.withdrawableInterest || 0);
-  const realizedRecords = Array.isArray(db.realizedInterest) ? db.realizedInterest : [];
-  const withdrawableEl = document.getElementById('kpi-withdrawable-interest');
-  const realizedCountEl = document.getElementById('kpi-realized-interest-count');
-  if (withdrawableEl) withdrawableEl.textContent = money(withdrawableInterest);
-  if (realizedCountEl) {
-    realizedCountEl.textContent = `${realizedRecords.length} paid ${realizedRecords.length === 1 ? 'loan' : 'loans'} archived`;
-  }
+const realizedRecords = Array.isArray(db.realizedInterest) ? db.realizedInterest : [];
+      const unwithdrawnSum = realizedRecords
+        .filter(r => !r.withdrawn)
+        .reduce((s, r) => s + Number(r.amount || 0), 0);
+      const withdrawableInterest = Math.max(Number(db.withdrawableInterest || 0), unwithdrawnSum);
+      const withdrawableEl = document.getElementById('kpi-withdrawable-interest');
+      const realizedCountEl = document.getElementById('kpi-realized-interest-count');
+      if (withdrawableEl) withdrawableEl.textContent = money(withdrawableInterest);
+      if (realizedCountEl) {
+        const unwithdrawnCount = realizedRecords.filter(r => !r.withdrawn).length;
+        realizedCountEl.textContent = `${unwithdrawnCount} unwithdrawn · ${realizedRecords.length} archived`;
+      }
+
       renderAdminBorrowerNotifications();
       renderPosTab();
       renderForecastTab();
