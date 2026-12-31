@@ -2448,7 +2448,18 @@ if (typeof saveDB === 'function') await saveDB();
 
   renderAdminPaymentProofs();
   if (typeof renderPosTab === 'function') renderPosTab();
-  const confirmedSum = (db.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const activeLoanIds = new Set((db.loans || []).map(l => l.id));
+const seenProofs = new Set();
+const confirmedSum = (db.payments || []).reduce((sum, p) => {
+  if (!p) return sum;
+  if (p.loanId && !activeLoanIds.has(p.loanId)) return sum;
+  const dedupeKey = p.proofId || p.id;
+  if (dedupeKey) {
+    if (seenProofs.has(dedupeKey)) return sum;
+    seenProofs.add(dedupeKey);
+  }
+  return sum + Number(p.amount || 0);
+}, 0);
 const kpiCollectedEl = document.getElementById('kpi-collected');
 if (kpiCollectedEl) {
   kpiCollectedEl.textContent = '₱' + confirmedSum.toLocaleString('en-PH', {
