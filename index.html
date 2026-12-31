@@ -303,45 +303,44 @@
       </div>
 
       <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-          <div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 min-w-0">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between min-w-0">
+          <div class="min-w-0 flex-1">
             <p class="text-xs font-bold text-slate-500 uppercase">Total Capital (₱)</p>
             <p id="kpi-capital" class="text-2xl font-extrabold text-slate-900 mt-1">₱0.00</p>
           </div>
-          <button onclick="openEditAmountModal('capital')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Edit</button>
-        </div>
-        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-          <div>
+          <button onclick="openEditAmountModal('capital')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 ... shrink-0">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between min-w-0">
+          <div class="min-w-0 flex-1">
             <p class="text-xs font-bold text-slate-500 uppercase">Money On Hand (GCash)</p>
             <p id="kpi-onhand" class="text-2xl font-extrabold text-teal-700 mt-1">₱0.00</p>
             <p class="text-[11px] text-slate-400">Auto-calculated · Editable</p>
           </div>
           <button onclick="openEditAmountModal('onhand')" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold">Edit</button>
-        </div>
-        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
-          <div>
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3 min-w-0">
+          <div class="min-w-0 flex-1">
             <p class="text-xs font-bold text-slate-500 uppercase">Total Collected</p>
             <p id="kpi-collected" class="text-2xl font-extrabold text-indigo-700 mt-1">₱0.00</p>
             <p id="kpi-active-count" class="text-[11px] text-slate-400 mt-0.5">0 active loans</p>
           </div>
-          <button onclick="openEditCollectedModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Edit</button>
+         <button onclick="openEditCollectedModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0">Edit</button>
         </div>
-<div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-bold text-slate-500 uppercase">Withdrawable Interest</p>
-              <p id="kpi-withdrawable-interest" class="text-2xl font-extrabold text-emerald-700 mt-1">₱0.00</p>
-              <p id="kpi-realized-interest-count" class="text-[11px] text-slate-400 mt-0.5">0 paid loans archived</p>
-            </div>
-           <button onclick="withdrawInterestToCashOnHand()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700">
-  Withdraw
-</button>
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3 min-w-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-slate-500 uppercase">Withdrawable Interest</p>
+           <p id="kpi-withdrawable-interest" class="text-2xl font-extrabold text-emerald-700 mt-1">₱0.00</p>
+            <p id="kpi-realized-interest-count" class="text-[11px] text-slate-400 mt-0.5">0 paid loans archived</p>
           </div>
+          <button onclick="withdrawInterestToCashOnHand()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">Withdraw</button>
+        </button>
+      </div>
+
       <!-- Admin Notifications from Borrowers -->
       <div id="admin-borrower-notifs-card" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 hidden">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">📩 Notifications from Borrowers</h3>
           <button onclick="clearAdminBorrowerNotifs()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Clear All</button>
+        </div>
         </div>
         <div id="admin-borrower-notifs-list" class="space-y-2"></div>
       </div>
