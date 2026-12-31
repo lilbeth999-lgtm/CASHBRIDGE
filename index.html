@@ -2293,20 +2293,28 @@ window.saveDB = function () {
   if (isApplyingRemote || !auth.currentUser) return;
   const clone = JSON.parse(JSON.stringify(db || {}));
   let payload = JSON.stringify(clone);
-  const MAX_BYTES = 950000;
-  const byteLen = (s) => new Blob([s]).size;
-  if (byteLen(payload) > MAX_BYTES && Array.isArray(clone.paymentProofs)) {
-    for (let i = 0; i < clone.paymentProofs.length && byteLen(payload) > MAX_BYTES; i++) {
-      const p = clone.paymentProofs[i];
-      if (p && p.status !== "Pending Admin Confirmation" && p.proofDataUrl) {
-        p.proofDataUrl = "";
-        payload = JSON.stringify(clone);
-      }
+  const MAX_BYTES = 850000;
+const byteLen = (s) => new Blob([s]).size;
+if (Array.isArray(clone.paymentProofs)) {
+  clone.paymentProofs.forEach((p) => {
+    if (p && p.status !== "Pending Admin Confirmation" && p.proofDataUrl) {
+      p.proofDataUrl = "";
+    }
+  });
+}
+payload = JSON.stringify(clone);
+if (byteLen(payload) > MAX_BYTES && Array.isArray(clone.paymentProofs)) {
+  for (let i = 0; i < clone.paymentProofs.length && byteLen(payload) > MAX_BYTES; i++) {
+    const p = clone.paymentProofs[i];
+    if (p && p.proofDataUrl) {
+      p.proofDataUrl = "";
+      payload = JSON.stringify(clone);
     }
   }
-  window._lastCloudSavePromise = setDoc(stateRef, { payload, updatedAt: new Date().toISOString() }).catch((err) => {
-    console.error("Firestore saveDB failed:", err);
-  });
+}
+window._lastCloudSavePromise = setDoc(stateRef, { payload, updatedAt: new Date().toISOString() }).catch((err) => {
+  console.error("Firestore saveDB failed:", err);
+});
 };
 
         onSnapshot(stateRef, (docSnap) => {
