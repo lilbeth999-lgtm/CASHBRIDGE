@@ -2587,11 +2587,19 @@ const kpiResult = (() => {
       }
     }
 
-    const cash = Number(cashOnHand || 0);
-    const collected = Number(totalCollected || 0);
-    const rawProjected = cash + balancesSum + collected;
+   const safeBalanceSum = (typeof balanceSum === 'number' && Number.isFinite(balanceSum))
+    ? balanceSum
+    : (typeof futureReceivables === 'number' && Number.isFinite(futureReceivables) ? futureReceivables : 0);
 
-   const floorKey = 'cashbridge_projected_total_floor_v1';
+  const safeInterestSum = (typeof interestSum === 'number' && Number.isFinite(interestSum))
+    ? interestSum
+    : 0;
+
+  const cash = Number((typeof cashOnHand !== 'undefined' ? cashOnHand : (store?.cashOnHand ?? store?.moneyOnHand ?? 0)) || 0);
+  const collected = Number((typeof totalCollected !== 'undefined' ? totalCollected : (store?.totalCollected ?? 0)) || 0);
+  const rawProjected = cash + safeBalanceSum + collected;
+
+  const floorKey = 'cashbridge_projected_total_floor_v1';
   try { localStorage.removeItem(floorKey); } catch (_) {}
   if (window.db && typeof window.db === 'object') {
     delete window.db.projectedTotalFloor;
@@ -2600,8 +2608,8 @@ const kpiResult = (() => {
 
   return {
     projectedTotal: projectedTotal,
-    activeBalanceSum: balanceSum,
-    expectedInterest: interestSum
+    activeBalanceSum: safeBalanceSum,
+    expectedInterest: safeInterestSum
   };
   })();
 
