@@ -799,6 +799,10 @@ function syncLoansMonthlyInterest(db) {
 
     const oldTotalPayable = Number(loan.totalPayable ?? principal);
     const oldBalance = Number(loan.balance ?? oldTotalPayable);
+    const paidSoFar = Math.max(
+  0,
+  Number(loan.paidSoFar ?? loan.amountPaid ?? loan.totalPaid ?? (oldTotalPayable - oldBalance) ?? 0)
+);
     const delta = Number((newTotalPayable - oldTotalPayable).toFixed(2));
 
     const existingSchedule = Array.isArray(loan.schedule) ? loan.schedule : [];
