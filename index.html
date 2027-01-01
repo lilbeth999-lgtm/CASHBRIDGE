@@ -2633,7 +2633,11 @@ window._lastCloudSavePromise = setDoc(stateRef, { payload, updatedAt: new Date()
           isApplyingRemote = true;
           try {
            const parsed = JSON.parse(raw);
-        db = Object.assign(defaultDB(), parsed);
+        const baseDB = (typeof window.defaultDB === 'function')
+  ? window.defaultDB()
+  : (typeof window.loadDB === 'function' ? window.loadDB() : (window.db || {}));
+window.db = Object.assign(baseDB, parsed);
+const db = window.db;
         if (!Array.isArray(db.paymentProofs)) db.paymentProofs = [];
         try {
           const backupRaw = localStorage.getItem('cashbridge_payment_proofs_backup');
