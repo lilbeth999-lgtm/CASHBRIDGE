@@ -2538,18 +2538,18 @@ const totalCollected = num(
   document.getElementById('kpi-collected')?.textContent ??
   store?.totalCollected ??
   store?.collected ??
-  0
+ 0
+);
 const projectedTotal = cashOnHand + activeLoanBalances + totalCollected;
-  const total = projectedTotal;
-  const peso = v => (typeof money === 'function'
-    ? money(v)
-    : '₱' + Number(v || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const total = projectedTotal;
+const peso = v => (typeof money === 'function'
+  ? money(v)
+  : '₱' + Number(v || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-  const el = document.getElementById('kpi-projected-total');
-  const brk = document.getElementById('kpi-projected-breakdown');
-  if (el) el.textContent = peso(total);
-  if (brk) brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeLoanBalances)} · Collected: ${peso(totalCollected)}`;
-});
+const el = document.getElementById('kpi-projected-total');
+const brk = document.getElementById('kpi-projected-breakdown');
+if (el) el.textContent = peso(total);
+if (brk) brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeLoanBalances)} · Collected: ${peso(totalCollected)}`;
   </script>
   <!-- FIREBASE CLOUD SYNC MODULE -->
   <script type="module">
@@ -2672,9 +2672,12 @@ window._lastCloudSavePromise = setDoc(stateRef, { payload, updatedAt: new Date()
   const wrap = document.getElementById('admin-payment-proofs-wrap');
   const countEl = document.getElementById('admin-proofs-count');
   const listEl = document.getElementById('admin-payment-proofs-list');
-  if (!wrap || !countEl || !listEl) return;
+ if (!wrap || !countEl || !listEl) return;
 
-  const proofs = (db.paymentProofs || []).filter(p => p.status === 'Pending Admin Confirmation');
+  const currentDb = window.db || (typeof loadDB === 'function' ? loadDB() : { loans: [], borrowers: [], paymentProofs: [] });
+  window.db = currentDb;
+
+  const proofs = (currentDb.paymentProofs || []).filter(p => p.status === 'Pending Admin Confirmation');
   countEl.textContent = `${proofs.length} Pending`;
 
   if (proofs.length === 0) {
@@ -2683,9 +2686,8 @@ window._lastCloudSavePromise = setDoc(stateRef, { payload, updatedAt: new Date()
   }
 
   listEl.innerHTML = proofs.map(p => {
-    const borrower = (db.borrowers || []).find(b => b.id === p.borrowerId);
-    const loan = (db.loans || []).find(l => l.id === p.loanId);
-    const bName = escapeHtml(borrower?.name || 'Borrower');
+    const borrower = (currentDb.borrowers || []).find(b => b.id === p.borrowerId);
+    const loan = (currentDb.loans || []).find(l => l.id === p.loanId);
     const refText = escapeHtml(p.refNo || 'No ref entered');
     const balText = loan ? money(loan.balance) : 'N/A';
 
