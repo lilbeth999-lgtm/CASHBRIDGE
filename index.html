@@ -796,14 +796,39 @@ function syncLoansMonthlyInterest(db) {
     const oldBalance = Number(loan.balance ?? oldTotalPayable);
     const delta = Number((newTotalPayable - oldTotalPayable).toFixed(2));
 
+    const existingSchedule = Array.isArray(loan.schedule) ? loan.schedule : [];
+    const scheduleStale = existingSchedule.some(row => {
+      const isPaid = row && (row.status === 'Paid' || row.paid === true);
+      return !isPaid && Math.abs(Number(row?.amount || 0) - newPerQuincena) > 0.01;
+    });
+
     const needsUpdate =
       Number(loan.termMonths) !== termMonths ||
       Number(loan.quincenas) !== quincenas ||
       Number(loan.totalInterest) !== newTotalInterest ||
-      oldTotalPayable !== newTotalPayable;
+      Math.abs(oldTotalPayable - newTotalPayable) > 0.01 ||
+      Math.abs(Number(loan.perQuincena || 0) - newPerQuincena) > 0.01 ||
+      scheduleStale ||
+      existingSchedule.length === 0;
 
     if (!needsUpdate) return loan;
     changed = true;
+
+    const newSchedule = existingSchedule.length
+      ? existingSchedule.map((row, idx) => {
+          const isPaid = row.status === 'Paid' || row.paid === true;
+          return {
+            ...row,
+            installment: row.installment ?? idx + 1,
+            amount: isPaid ? Number(row.amount ?? newPerQuincena) : newPerQuincena
+          };
+        })
+      : Array.from({ length: quincenas }, (_, i) => ({
+          installment: i + 1,
+          dueDate: loan.startDate || '',
+          amount: newPerQuincena,
+          status: 'Unpaid'
+        }));
 
     const paidSoFar = Math.max(0, Number((oldTotalPayable - oldBalance).toFixed(2)));
     const newBalance = Math.max(0, Number((newTotalPayable - paidSoFar).toFixed(2)));
@@ -815,7 +840,8 @@ function syncLoansMonthlyInterest(db) {
       totalInterest: newTotalInterest,
       totalPayable: newTotalPayable,
       balance: paidSoFar === 0 && delta !== 0 ? newTotalPayable : newBalance,
-      perQuincena: newPerQuincena
+      perQuincena: newPerQuincena,
+      schedule: newSchedule
     };
   });
 
@@ -834,7 +860,7 @@ function syncLoansMonthlyInterest(db) {
 
   return changed;
 }
-
+ 
 function saveDB() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
