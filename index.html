@@ -853,7 +853,9 @@ function syncLoansMonthlyInterest(db) {
       totalInterest: newTotalInterest,
       totalPayable: newTotalPayable,
       total: newTotalPayable,
-      balance: paidSoFar === 0 && delta !== 0 ? newTotalPayable : newBalance,
+      balance: paidSoFar === 0 && delta !== 0
+  ? newTotalPayable
+  : Math.max(0, Number(loan.balance ?? loan.remainingBalance ?? newTotalPayable) || 0),
       perQuincena: newPerQuincena,
       schedule: newSchedule
     };
