@@ -1418,7 +1418,25 @@ async function refreshAllData() {
     if (typeof loadFromCloud === 'function') {
       await loadFromCloud();
       if (typeof syncLoansMonthlyInterest === 'function') syncLoansMonthlyInterest(db);
+      if (Array.isArray(db?.loans)) {
+        db.loans = db.loans.map(loan => {
+          const sched = Array.isArray(loan.schedule) ? loan.schedule : [];
+          const paidCount = sched.filter(s => s && (s.status === 'Paid' || s.paid === true)).length;
+          const targetTotal = Math.max(
+            Number(loan.totalPayable || 0),
+            Number(loan.total || 0),
+            Number(loan.principal || 0)
+          );
+          if (paidCount === 0 && targetTotal > 0 && Number(loan.balance || 0) !== targetTotal) {
+            return { ...loan, totalPayable: targetTotal, total: targetTotal, balance: targetTotal };
+          }
+          return loan;
+        });
+      }
       if (typeof saveDB === 'function') saveDB();
+      if (typeof saveToCloud === 'function') await saveToCloud();
+      if (typeof renderAllAdmin === 'function') renderAllAdmin();
+    }
       if (typeof renderAllAdmin === 'function') renderAllAdmin();
     }
 
