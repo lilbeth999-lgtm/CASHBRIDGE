@@ -1569,7 +1569,7 @@ function remindBorrower(loanId, channel) {
                 <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/70 border border-slate-100">
                   <div>
                     <p class="text-sm font-bold text-slate-900">${escapeHtml(l.borrowerName)} · ${money(l.principal)}</p>
-                    <p class="text-xs text-slate-500">Total: ${money(l.total)} · Balance: <strong class="text-rose-700">${money(l.balance)}</strong> · Start: ${l.startDate} · ${l.status}</p>
+                    <p class="text-xs text-slate-500">Total: ${money(Math.max(Number(l.totalPayable || 0), Number(l.balance || 0), Number(l.total || 0)))} · Balance: <strong class="text-rose-700">${money(l.balance)}</strong> · Start: ${l.startDate || ''} · ${l.status}</p>
                   </div>
                   <div class="flex gap-1.5 flex-wrap">
                     <button onclick="openPayModal('${l.id}')" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">Pay</button>
