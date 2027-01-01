@@ -1190,7 +1190,7 @@ if (typeof cbUpdateLoanCalculator === 'function') {
         <div class="p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p class="font-bold text-slate-900">${money(l.principal)} (${getInterestTierLabel(l.rate)})</p>
-            <p class="text-xs text-slate-500">Total: ${money(l.total)} · Balance: <strong class="text-rose-700">${money(l.balance)}</strong></p>
+           <p class="text-xs text-slate-500">Total: ${money(Math.max(Number(l.totalPayable || 0), Number(l.balance || 0), Number(l.total || 0)))} · Balance: <strong class="text-rose-700">${money(l.balance)}</strong></p>
           </div>
           <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${l.status}</span>
           <button type="button" onclick="openBorrowerPayModal('${l.id}')" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Pay</button>
