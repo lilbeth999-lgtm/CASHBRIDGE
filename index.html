@@ -2549,52 +2549,54 @@ const peso = v => (typeof money === 'function'
 const el = document.getElementById('kpi-projected-total');
   const brk = document.getElementById('kpi-projected-breakdown');
 
-  const { lockedProjectedTotal, expectedInterest } = (() => {
+ const { projectedTotal, activeBalancesSum, expectedInterest } = (() => {
     const loansList = Array.isArray(window.db?.loans) ? window.db.loans : [];
-    const interestSum = loansList.reduce((sum, loan) => {
-      if (!loan) return sum;
+    let balancesSum = 0;
+    let interestSum = 0;
+
+    for (const loan of loansList) {
+      if (!loan) continue;
       const status = String(loan.status || '').toLowerCase();
-      if (status === 'paid' || status === 'closed' || status === 'deleted') return sum;
+      if (status === 'paid' || status === 'closed' || status === 'archived' || status === 'deleted') continue;
 
+      const balance = Number(loan.balance ?? loan.remainingBalance ?? loan.totalPayable ?? loan.total ?? 0) || 0;
       const principal = Number(loan.principal ?? loan.amount ?? 0) || 0;
-      const totalLoan = Number(loan.total ?? loan.totalPayable ?? 0) || 0;
-      const balance = Number(loan.balance ?? loan.remainingBalance ?? 0) || 0;
+      const totalLoan = Number(loan.total ?? loan.totalPayable ?? balance) || 0;
 
-      let interest = Number(loan.interestAmount ?? loan.interest ?? 0);
-      if (!interest && totalLoan > principal) interest = totalLoan - principal;
-      if (!interest && principal > 0 && Number(loan.interestRate ?? loan.rate) > 0) {
-        const rate = Number(loan.interestRate ?? loan.rate);
-        interest = principal * (rate > 1 ? rate / 100 : rate);
-      }
-      if (totalLoan > 0 && balance >= 0 && balance < totalLoan) {
-        interest = interest * (balance / totalLoan);
-      }
-      return sum + Math.max(0, interest);
-    }, 0);
+      balancesSum += Math.max(0, balance);
 
-    const baseTotal = (typeof total === 'number' && !Number.isNaN(total))
-      ? total
-      : (Number(cashOnHand || 0) + Number(activeLoanBalances || 0) + Number(totalCollected || 0));
-    const rawProjectedTotal = baseTotal + interestSum;
+      const loanInterest = Math.max(0, totalLoan - principal);
+      if (totalLoan > 0 && balance > 0) {
+        interestSum += loanInterest * (balance / totalLoan);
+      }
+    }
+
+    const cash = Number(cashOnHand || 0);
+    const collected = Number(totalCollected || 0);
+    const rawProjected = cash + balancesSum + collected;
 
     const floorKey = 'cashbridge_projected_total_floor_v1';
     const savedFloor = Math.max(
       Number(localStorage.getItem(floorKey) || 0) || 0,
       Number(window.db?.projectedTotalFloor || 0) || 0
     );
-    const locked = Math.max(rawProjectedTotal, savedFloor);
+    const locked = Math.max(rawProjected, savedFloor);
 
     localStorage.setItem(floorKey, String(locked));
     if (window.db && typeof window.db === 'object') {
       window.db.projectedTotalFloor = locked;
     }
 
-    return { lockedProjectedTotal: locked, expectedInterest: interestSum };
+    return {
+      projectedTotal: locked,
+      activeBalancesSum: balancesSum,
+      expectedInterest: interestSum
+    };
   })();
 
-  if (el) el.textContent = peso(lockedProjectedTotal);
+  if (el) el.textContent = peso(projectedTotal);
   if (brk) {
-    brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeLoanBalances)} · Collected: ${peso(totalCollected)} · Interest: +${peso(expectedInterest)}`;
+    brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeBalancesSum)} · Collected: ${peso(totalCollected)} · Est. Interest in Balances: ${peso(expectedInterest)}`;
   }
 };
   </script> 
