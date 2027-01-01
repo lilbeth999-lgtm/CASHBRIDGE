@@ -839,6 +839,7 @@ function syncLoansMonthlyInterest(db) {
       quincenas,
       totalInterest: newTotalInterest,
       totalPayable: newTotalPayable,
+      total: newTotalPayable,
       balance: paidSoFar === 0 && delta !== 0 ? newTotalPayable : newBalance,
       perQuincena: newPerQuincena,
       schedule: newSchedule
