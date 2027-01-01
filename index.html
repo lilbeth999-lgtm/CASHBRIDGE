@@ -2549,8 +2549,8 @@ const peso = v => (typeof money === 'function'
 const el = document.getElementById('kpi-projected-total');
   const brk = document.getElementById('kpi-projected-breakdown');
 
-  const kpiLoans = Array.isArray(window.db?.loans) ? window.db.loans : [];
-  const expectedInterest = kpiLoans.reduce((sum, loan) => {
+  const projectedKpiLoans = Array.isArray(window.db?.loans) ? window.db.loans : [];
+  const expectedInterest = projectedKpiLoans.reduce((sum, loan) => {
     if (!loan) return sum;
     const status = String(loan.status || '').toLowerCase();
     if (status === 'paid' || status === 'closed' || status === 'deleted') return sum;
