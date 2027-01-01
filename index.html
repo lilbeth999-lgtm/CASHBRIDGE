@@ -2549,7 +2549,7 @@ const peso = v => (typeof money === 'function'
 const el = document.getElementById('kpi-projected-total');
   const brk = document.getElementById('kpi-projected-breakdown');
 
- const { projectedTotal, activeBalancesSum, expectedInterest } = (() => {
+const kpiResult = (() => {
     const loansList = Array.isArray(window.db?.loans) ? window.db.loans : [];
     let balancesSum = 0;
     let interestSum = 0;
@@ -2594,11 +2594,12 @@ const el = document.getElementById('kpi-projected-total');
     };
   })();
 
-  if (el) el.textContent = peso(projectedTotal);
+  if (el) el.textContent = peso(kpiResult.projectedTotal);
   if (brk) {
-    brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeBalancesSum)} · Collected: ${peso(totalCollected)} · Est. Interest in Balances: ${peso(expectedInterest)}`;
+    brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(kpiResult.activeBalancesSum)} · Collected: ${peso(totalCollected)} · Est. Interest in Balances: ${peso(kpiResult.expectedInterest)}`;
   }
 };
+   
   </script> 
   <!-- FIREBASE CLOUD SYNC MODULE -->
   <script type="module">
