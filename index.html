@@ -1434,8 +1434,8 @@ async function refreshAllData() {
         });
       }
       if (typeof saveDB === 'function') saveDB();
-      if (typeof saveToCloud === 'function') await saveToCloud();
-      if (typeof renderAllAdmin === 'function') renderAllAdmin();
+    if (window._lastCloudSavePromise) await window._lastCloudSavePromise;
+    if (typeof renderAllAdmin === 'function') renderAllAdmin();
     }
 
     if (typeof showToast === 'function') {
