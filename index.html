@@ -2553,11 +2553,11 @@ const projectedTotal = cashOnHand + activeLoanBalances + totalCollected;
   </script>
   <!-- FIREBASE CLOUD SYNC MODULE -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { initializeFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import { initializeFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-   const firebaseConfig = {
+  const firebaseConfig = {
     apiKey: "AIzaSyAYioGWfAPXpo4wDdFH0Uinrg0Kd06RaVg",
     authDomain: "cashbridge-9ad35.firebaseapp.com",
     projectId: "cashbridge-9ad35",
@@ -2565,7 +2565,6 @@ const projectedTotal = cashOnHand + activeLoanBalances + totalCollected;
     messagingSenderId: "931005234455",
     appId: "1:931005234455:web:7a2406ed7600bb69e28b52"
   };
-
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const firestore = initializeFirestore(app, {
