@@ -2591,23 +2591,18 @@ const kpiResult = (() => {
     const collected = Number(totalCollected || 0);
     const rawProjected = cash + balancesSum + collected;
 
-    const floorKey = 'cashbridge_projected_total_floor_v1';
-    const savedFloor = Math.max(
-      Number(localStorage.getItem(floorKey) || 0) || 0,
-      Number(window.db?.projectedTotalFloor || 0) || 0
-    );
-    const locked = Math.max(rawProjected, savedFloor);
+   const floorKey = 'cashbridge_projected_total_floor_v1';
+  try { localStorage.removeItem(floorKey); } catch (_) {}
+  if (window.db && typeof window.db === 'object') {
+    delete window.db.projectedTotalFloor;
+  }
+  const projectedTotal = rawProjected;
 
-    localStorage.setItem(floorKey, String(locked));
-    if (window.db && typeof window.db === 'object') {
-      window.db.projectedTotalFloor = locked;
-    }
-
-    return {
-      projectedTotal: locked,
-      activeBalancesSum: balancesSum,
-      expectedInterest: interestSum
-    };
+  return {
+    projectedTotal: projectedTotal,
+    activeBalanceSum: balanceSum,
+    expectedInterest: interestSum
+  };
   })();
 
   if (el) el.textContent = peso(kpiResult.projectedTotal);
