@@ -1372,6 +1372,7 @@ function saveEditAmount() {
   saveDB();
   if (typeof closeEditAmountModal === 'function') closeEditAmountModal();
   if (typeof renderAllAdmin === 'function') renderAllAdmin();
+  if (typeof window.updateProjectedTotalKPI === 'function') window.updateProjectedTotalKPI();
 }
 
     function saveEditAmount() {
@@ -1414,10 +1415,13 @@ async function refreshAllData() {
     if (typeof syncLoansMonthlyInterest === 'function') {
       syncLoansMonthlyInterest(db);
     }
-
+if (window._lastCloudSavePromise) {
+  try { await window._lastCloudSavePromise; } catch (e) {}
+}
     if (typeof saveDB === 'function') saveDB();
 
     if (typeof renderAllAdmin === 'function') renderAllAdmin();
+    if (typeof updateProjectedTotalKPI === 'function') updateProjectedTotalKPI();
     if (typeof updatePosPreview === 'function') updatePosPreview();
     if (typeof renderPosTab === 'function') renderPosTab();
 
@@ -1442,6 +1446,7 @@ async function refreshAllData() {
       if (typeof saveDB === 'function') saveDB();
     if (window._lastCloudSavePromise) await window._lastCloudSavePromise;
     if (typeof renderAllAdmin === 'function') renderAllAdmin();
+      if (typeof updateProjectedTotalKPI === 'function') updateProjectedTotalKPI();
     }
 
     if (typeof showToast === 'function') {
@@ -2476,6 +2481,52 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
       renderBorrowerView();
       updateHeaderAccess();
     });
+    window.updateProjectedTotalKPI = function updateProjectedTotalKPI() {
+  const store = (typeof db !== 'undefined' && db) ? db : window.db;
+  const loans = Array.isArray(store?.loans) ? store.loans : [];
+
+  const futureReceivables = loans
+    .filter(l => l && l.status !== 'Paid' && l.status !== 'Archived')
+    .reduce((sum, l) => {
+      if (Array.isArray(l.schedule) && l.schedule.length) {
+        const unpaid = l.schedule
+          .filter(s => s && s.status !== 'Paid' && s.paid !== true)
+          .reduce((a, s) => a + Number(s.amount ?? s.due ?? 0), 0);
+        if (unpaid > 0) return sum + unpaid;
+      }
+      const fallback = Number(l.balance ?? l.totalPayable ?? l.total ?? 0);
+      return sum + (Number.isFinite(fallback) ? fallback : 0);
+    }, 0);
+
+  const num = v => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    const n = Number(String(v ?? '').replace(/[^0-9.-]/g, ''));
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const cashOnHand = num(
+    store?.cashOnHand ??
+    store?.moneyOnHand ??
+    store?.gcashBalance ??
+    document.querySelector('[onclick*="onhand"]')?.closest('.bg-white')?.querySelector('[id*="cash"],[id*="onhand"],.text-2xl')?.textContent
+  );
+
+  const collectedAmt = num(
+    store?.totalCollected ??
+    store?.collected ??
+    document.getElementById('kpi-collected')?.textContent
+  );
+
+  const total = cashOnHand + futureReceivables + collectedAmt;
+  const peso = v => (typeof money === 'function'
+    ? money(v)
+    : '₱' + Number(v || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+  const el = document.getElementById('kpi-projected-total');
+  const brk = document.getElementById('kpi-projected-breakdown');
+  if (el) el.textContent = peso(total);
+  if (brk) brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(futureReceivables)} · Collected: ${peso(collectedAmt)}`;
+};
   </script>
   <!-- FIREBASE CLOUD SYNC MODULE -->
   <script type="module">
