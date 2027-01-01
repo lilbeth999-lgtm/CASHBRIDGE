@@ -1437,8 +1437,6 @@ async function refreshAllData() {
       if (typeof saveToCloud === 'function') await saveToCloud();
       if (typeof renderAllAdmin === 'function') renderAllAdmin();
     }
-      if (typeof renderAllAdmin === 'function') renderAllAdmin();
-    }
 
     if (typeof showToast === 'function') {
       showToast('All data refreshed & synced!');
