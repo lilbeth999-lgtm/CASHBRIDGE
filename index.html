@@ -769,13 +769,77 @@
 
     let db = loadDB();
 
-    function saveDB() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-      } catch (e) {
-        showToast('Storage limit reached. Try smaller ID/Selfie images.');
-      }
+function syncLoansMonthlyInterest(db) {
+  if (!db || !Array.isArray(db.loans)) return false;
+  let changed = false;
+
+  db.loans = db.loans.map(loan => {
+    const principal = Number(loan.principal ?? loan.amount ?? 0);
+    const rate = Number(loan.rate ?? loan.interestRate ?? 0);
+    const termMonths = Math.max(
+      1,
+      Number(loan.termMonths ?? loan.months ?? (loan.quincenas ? Math.ceil(Number(loan.quincenas) / 2) : 1))
+    );
+    const quincenas = Math.max(1, Number(loan.quincenas ?? termMonths * 2));
+
+    const newTotalInterest = Number((principal * (rate / 100) * termMonths).toFixed(2));
+    const newTotalPayable = Number((principal + newTotalInterest).toFixed(2));
+    const newPerQuincena = Number((newTotalPayable / quincenas).toFixed(2));
+
+    const oldTotalPayable = Number(loan.totalPayable ?? principal);
+    const oldBalance = Number(loan.balance ?? oldTotalPayable);
+    const delta = Number((newTotalPayable - oldTotalPayable).toFixed(2));
+
+    const needsUpdate =
+      Number(loan.termMonths) !== termMonths ||
+      Number(loan.quincenas) !== quincenas ||
+      Number(loan.totalInterest) !== newTotalInterest ||
+      oldTotalPayable !== newTotalPayable;
+
+    if (!needsUpdate) return loan;
+    changed = true;
+
+    const paidSoFar = Math.max(0, Number((oldTotalPayable - oldBalance).toFixed(2)));
+    const newBalance = Math.max(0, Number((newTotalPayable - paidSoFar).toFixed(2)));
+
+    return {
+      ...loan,
+      termMonths,
+      quincenas,
+      totalInterest: newTotalInterest,
+      totalPayable: newTotalPayable,
+      balance: paidSoFar === 0 && delta !== 0 ? newTotalPayable : newBalance,
+      perQuincena: newPerQuincena
+    };
+  });
+
+  if (Array.isArray(db.realizedInterest)) {
+    const unwithdrawn = Number(
+      db.realizedInterest
+        .filter(r => r && r.withdrawn !== true)
+        .reduce((sum, r) => sum + Number(r.amount ?? r.interestEarned ?? 0), 0)
+        .toFixed(2)
+    );
+    if (Number(db.withdrawableInterest || 0) !== unwithdrawn) {
+      db.withdrawableInterest = unwithdrawn;
+      changed = true;
     }
+  }
+
+  return changed;
+}
+
+function saveDB() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  } catch (e) {
+    showToast('Storage limit reached. Try smaller ID/Selfie images.');
+  }
+}
+
+if (syncLoansMonthlyInterest(db)) {
+  saveDB();
+}
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -1299,6 +1363,7 @@ function saveEditAmount() {
     }
 
     function renderAllAdmin() {
+      if (typeof syncLoansMonthlyInterest === 'function' && syncLoansMonthlyInterest(db)) saveDB();
      const activeLoans = Array.isArray(db.loans) ? db.loans : [];
   const activeLoanIds = new Set(
     activeLoans.filter(l => l.status !== 'Paid' && l.status !== 'Archived').map(l => l.id)
