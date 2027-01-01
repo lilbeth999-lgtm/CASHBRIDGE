@@ -1414,10 +1414,13 @@ async function refreshAllData() {
     if (typeof syncLoansMonthlyInterest === 'function') {
       syncLoansMonthlyInterest(db);
     }
-
+if (window._lastCloudSavePromise) {
+  try { await window._lastCloudSavePromise; } catch (e) {}
+}
     if (typeof saveDB === 'function') saveDB();
 
     if (typeof renderAllAdmin === 'function') renderAllAdmin();
+    if (typeof updateProjectedTotalKPI === 'function') updateProjectedTotalKPI();
     if (typeof updatePosPreview === 'function') updatePosPreview();
     if (typeof renderPosTab === 'function') renderPosTab();
 
@@ -1442,6 +1445,7 @@ async function refreshAllData() {
       if (typeof saveDB === 'function') saveDB();
     if (window._lastCloudSavePromise) await window._lastCloudSavePromise;
     if (typeof renderAllAdmin === 'function') renderAllAdmin();
+      if (typeof updateProjectedTotalKPI === 'function') updateProjectedTotalKPI();
     }
 
     if (typeof showToast === 'function') {
