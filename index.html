@@ -2485,7 +2485,9 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
       updateHeaderAccess();
     });
     window.updateProjectedTotalKPI = function updateProjectedTotalKPI() {
-  const store = (typeof db !== 'undefined' && db) ? db : window.db;
+  const store = (typeof loadDB === 'function' ? loadDB() : null)
+  || ((typeof db !== 'undefined' && db) ? db : window.db)
+  || {};
   const loans = Array.isArray(store?.loans) ? store.loans : [];
 
   const futureReceivables = loans
