@@ -830,9 +830,13 @@ function syncLoansMonthlyInterest(db) {
           status: 'Unpaid'
         }));
 
-    const paidSoFar = Math.max(0, Number((oldTotalPayable - oldBalance).toFixed(2)));
-    const newBalance = Math.max(0, Number((newTotalPayable - paidSoFar).toFixed(2)));
-
+   const paidFromSchedule = newSchedule
+      .filter(row => row && (row.status === 'Paid' || row.paid === true))
+      .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    const hasPaidRows = newSchedule.some(row => row && (row.status === 'Paid' || row.paid === true));
+    const computedBalance = hasPaidRows
+      ? Math.max(0, Number((newTotalPayable - paidFromSchedule).toFixed(2)))
+      : newTotalPayable;
     return {
       ...loan,
       termMonths,
