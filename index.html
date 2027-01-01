@@ -1499,8 +1499,12 @@ const isPaid = !!(
       )
     );
   const fallbackRate = Number(targetLoan?.rate ?? targetLoan?.interestRate ?? 0);
+      const fallbackMonths = Math.max(
+        1,
+        Number(targetLoan?.months ?? (targetLoan?.quincenas ? Math.ceil(Number(targetLoan.quincenas) / 2) : 1))
+      );
       const fallbackInterest = targetLoan
-        ? Number(((Number(targetLoan.principal || 0) * fallbackRate) / 100).toFixed(2))
+        ? Number((((Number(targetLoan.principal || 0) * fallbackRate) / 100) * fallbackMonths).toFixed(2))
         : 0;
       const effectiveInterest = preservedInterest > 0 ? preservedInterest : fallbackInterest;
       const interestToCredit = isPaid ? effectiveInterest : 0;
