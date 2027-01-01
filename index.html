@@ -979,6 +979,7 @@ function getAutoCollectedTotal() {
       if (view === 'borrower') renderBorrowerView();
       updateHeaderAccess();
     }
+    window.switchView = switchView;
 
     function switchAuthTab(tab) {
       const isLogin = tab === 'login';
