@@ -2547,9 +2547,52 @@ const peso = v => (typeof money === 'function'
   : '₱' + Number(v || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 const el = document.getElementById('kpi-projected-total');
-const brk = document.getElementById('kpi-projected-breakdown');
-if (el) el.textContent = peso(total);
-if (brk) brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeLoanBalances)} · Collected: ${peso(totalCollected)}`;
+  const brk = document.getElementById('kpi-projected-breakdown');
+
+  const kpiLoans = Array.isArray(window.db?.loans) ? window.db.loans : [];
+  const expectedInterest = kpiLoans.reduce((sum, loan) => {
+    if (!loan) return sum;
+    const status = String(loan.status || '').toLowerCase();
+    if (status === 'paid' || status === 'closed' || status === 'deleted') return sum;
+
+    const principal = Number(loan.principal ?? loan.amount ?? 0) || 0;
+    const totalLoan = Number(loan.total ?? loan.totalPayable ?? 0) || 0;
+    const balance = Number(loan.balance ?? loan.remainingBalance ?? 0) || 0;
+
+    let interest = Number(loan.interestAmount ?? loan.interest ?? 0);
+    if (!interest && totalLoan > principal) interest = totalLoan - principal;
+    if (!interest && principal > 0 && Number(loan.interestRate ?? loan.rate) > 0) {
+      const rate = Number(loan.interestRate ?? loan.rate);
+      interest = principal * (rate > 1 ? rate / 100 : rate);
+    }
+    if (totalLoan > 0 && balance >= 0 && balance < totalLoan) {
+      interest = interest * (balance / totalLoan);
+    }
+    return sum + Math.max(0, interest);
+  }, 0);
+
+  const baseTotal = (typeof total === 'number' && !Number.isNaN(total))
+    ? total
+    : (Number(cashOnHand || 0) + Number(activeLoanBalances || 0) + Number(totalCollected || 0));
+  const rawProjectedTotal = baseTotal + expectedInterest;
+
+  const floorKey = 'cashbridge_projected_total_floor_v1';
+  const savedFloor = Math.max(
+    Number(localStorage.getItem(floorKey) || 0) || 0,
+    Number(window.db?.projectedTotalFloor || 0) || 0
+  );
+  const lockedProjectedTotal = Math.max(rawProjectedTotal, savedFloor);
+
+  localStorage.setItem(floorKey, String(lockedProjectedTotal));
+  if (window.db && typeof window.db === 'object') {
+    window.db.projectedTotalFloor = lockedProjectedTotal;
+  }
+
+  if (el) el.textContent = peso(lockedProjectedTotal);
+  if (brk) {
+    brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeLoanBalances)} · Collected: ${peso(totalCollected)} · Interest: +${peso(expectedInterest)}`;
+  }
+};
       };
   </script> 
   <!-- FIREBASE CLOUD SYNC MODULE -->
