@@ -2581,22 +2581,25 @@ const projectedTotal = cashOnHand + activeLoanBalances + totalCollected;
         const snap = await getDoc(stateRef);
         if (snap.exists() && snap.data()?.payload) {
           isApplyingRemote = true;
-          const remote = Object.assign(defaultDB(), JSON.parse(snap.data().payload));
-          db = remote;
-          window.db = db;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          const baseDB = (typeof window.defaultDB === 'function')
+  ? window.defaultDB()
+  : (typeof window.loadDB === 'function' ? window.loadDB() : (window.db || {}));
+const remote = Object.assign({}, baseDB, JSON.parse(snap.data().payload));
+window.db = remote;
+  const storageKey = (typeof STORAGE_KEY !== 'undefined') ? STORAGE_KEY : 'cashbridge_db_v1';
+  localStorage.setItem(storageKey, JSON.stringify(window.db));
           if (typeof adminUnlocked !== "undefined" && adminUnlocked) renderAllAdmin();
           else if (typeof renderBorrowerView === "function") renderBorrowerView();
           isApplyingRemote = false;
         } else {
-          await setDoc(stateRef, { payload: JSON.stringify(db), updatedAt: new Date().toISOString() });
+         await setDoc(stateRef, { payload: JSON.stringify(window.db), updatedAt: new Date().toISOString() });
         }
 
        const origSaveDB = window.saveDB;
 window.saveDB = function () {
   if (typeof origSaveDB === "function") origSaveDB();
   if (isApplyingRemote || !auth.currentUser) return;
-  const clone = JSON.parse(JSON.stringify(db || {}));
+  const clone = JSON.parse(JSON.stringify(window.db || {}));
   let payload = JSON.stringify(clone);
   const MAX_BYTES = 850000;
 const byteLen = (s) => new Blob([s]).size;
