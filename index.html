@@ -2526,10 +2526,10 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
   store?.gcashBalance ??
   0
 );
-const loans = (typeof db !== 'undefined' && Array.isArray(db?.loans))
-  ? db.loans
+const kpiLoans = (typeof window.db !== 'undefined' && Array.isArray(window.db?.loans))
+  ? window.db.loans
   : (typeof loadDB === 'function' ? (loadDB()?.loans || []) : []);
-const activeLoanBalances = (Array.isArray(loans) ? loans : [])
+const activeLoanBalances = (Array.isArray(kpiLoans) ? kpiLoans : [])
   .filter(l => l && l.status !== 'Paid' && l.status !== 'Archived')
   .reduce((sum, l) => sum + num(l.balance ?? l.remainingBalance ?? l.totalPayable ?? l.total ?? 0), 0);
 
