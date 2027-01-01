@@ -2518,16 +2518,27 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
   };
 
   const cashOnHand = num(
-    store?.cashOnHand ??
-    store?.moneyOnHand ??
-    store?.gcashBalance ??
-    document.querySelector('[onclick*="onhand"]')?.closest('.bg-white')?.querySelector('[id*="cash"],[id*="onhand"],.text-2xl')?.textContent
-  );
+  (typeof getAutoOnHand === 'function' ? getAutoOnHand() : undefined) ??
+  document.getElementById('kpi-onhand')?.textContent ??
+  store?.cashOnHand ??
+  store?.moneyOnHand ??
+  store?.gcashBalance ??
+  0
+);
 
-  const collectedAmt = num(
-    store?.totalCollected ??
-    store?.collected ??
-    document.getElementById('kpi-collected')?.textContent
+const activeLoanBalances = (Array.isArray(loans) ? loans : [])
+  .filter(l => l && l.status !== 'Paid' && l.status !== 'Archived')
+  .reduce((sum, l) => sum + num(l.balance ?? l.remainingBalance ?? l.totalPayable ?? l.total ?? 0), 0);
+
+const totalCollected = num(
+  (typeof getAutoCollectedTotal === 'function' ? getAutoCollectedTotal() : undefined) ??
+  document.getElementById('kpi-collected')?.textContent ??
+  store?.totalCollected ??
+  store?.collected ??
+  0
+);
+
+const projectedTotal = cashOnHand + activeLoanBalances + totalCollected;
   );
 
   const total = cashOnHand + futureReceivables + collectedAmt;
