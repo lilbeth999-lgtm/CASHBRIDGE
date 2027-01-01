@@ -2550,7 +2550,8 @@ const el = document.getElementById('kpi-projected-total');
 const brk = document.getElementById('kpi-projected-breakdown');
 if (el) el.textContent = peso(total);
 if (brk) brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeLoanBalances)} · Collected: ${peso(totalCollected)}`;
-  </script>
+      };
+  </script> 
   <!-- FIREBASE CLOUD SYNC MODULE -->
   <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -2586,7 +2587,9 @@ if (brk) brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeLo
   : (typeof window.loadDB === 'function' ? window.loadDB() : (window.db || {}));
 const remote = Object.assign({}, baseDB, JSON.parse(snap.data().payload));
 window.db = remote;
-  const storageKey = (typeof STORAGE_KEY !== 'undefined') ? STORAGE_KEY : 'cashbridge_db_v1';
+  const storageKey = (typeof window.STORAGE_KEY === 'string' && window.STORAGE_KEY)
+  ? window.STORAGE_KEY
+  : 'cashbridge_db_v1';
   localStorage.setItem(storageKey, JSON.stringify(window.db));
           if (typeof adminUnlocked !== "undefined" && adminUnlocked) renderAllAdmin();
           else if (typeof renderBorrowerView === "function") renderBorrowerView();
@@ -2652,7 +2655,10 @@ const db = window.db;
           }
         } catch (_) {}
         window.db = db;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        const storageKey = (typeof window.STORAGE_KEY === 'string' && window.STORAGE_KEY)
+  ? window.STORAGE_KEY
+  : 'cashbridge_db_v1';
+localStorage.setItem(storageKey, JSON.stringify(db));
         if (typeof adminUnlocked !== "undefined" && adminUnlocked && typeof renderAllAdmin === "function") {
           renderAllAdmin();
         }
