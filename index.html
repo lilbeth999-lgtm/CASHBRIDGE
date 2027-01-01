@@ -1306,6 +1306,14 @@ if (typeof cbUpdateLoanCalculator === 'function') {
         adminUnlocked = true;
         document.getElementById('admin-pin-input').value = '';
         switchView('admin');
+        if (typeof window.updateProjectedTotalKPI === 'function') {
+  window.updateProjectedTotalKPI();
+  setTimeout(() => {
+  if (typeof window.updateProjectedTotalKPI === 'function') {
+    window.updateProjectedTotalKPI();
+  }
+}, 150);
+}
         showToast('Admin POS unlocked.');
       } else {
         showToast('Incorrect PIN.');
