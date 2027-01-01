@@ -161,6 +161,9 @@
             <button type="button" onclick="openBorrowerChangePinModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold">
           Change PIN
         </button>
+        <button type="button" onclick="refreshAllData()" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm">
+                ↻ Refresh
+              </button>      
        <button type="button" onclick="logoutBorrower()" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">
   Logout
 </button>
@@ -297,6 +300,9 @@
         <div class="flex items-center gap-2 flex-wrap">
           <button onclick="openChangePinModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Change PIN</button>
           <button id="save-all-btn" onclick="saveAllWithSpinner()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow transition">Save All Changes</button>
+         <button type="button" onclick="refreshAllData()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm">
+              ↻ Refresh
+            </button> 
           <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Logout</button>
         </div>
       </div>
@@ -1361,7 +1367,40 @@ function saveEditAmount() {
       document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.toggle('tab-active', b.dataset.tab === tab));
       renderAllAdmin();
     }
+async function refreshAllData() {
+  try {
+    if (typeof loadDB === 'function') {
+      const fresh = loadDB();
+      if (fresh && typeof fresh === 'object') db = fresh;
+    }
 
+    if (typeof syncLoansMonthlyInterest === 'function') {
+      syncLoansMonthlyInterest(db);
+    }
+
+    if (typeof saveDB === 'function') saveDB();
+
+    if (typeof renderAllAdmin === 'function') renderAllAdmin();
+    if (typeof updatePosPreview === 'function') updatePosPreview();
+    if (typeof renderPosTab === 'function') renderPosTab();
+
+    if (typeof loadFromCloud === 'function') {
+      await loadFromCloud();
+      if (typeof syncLoansMonthlyInterest === 'function') syncLoansMonthlyInterest(db);
+      if (typeof saveDB === 'function') saveDB();
+      if (typeof renderAllAdmin === 'function') renderAllAdmin();
+    }
+
+    if (typeof showToast === 'function') {
+      showToast('All data refreshed & synced!');
+    }
+  } catch (err) {
+    console.error('Refresh failed:', err);
+    if (typeof showToast === 'function') {
+      showToast('Refresh error — check console.');
+    }
+  }
+}
     function renderAllAdmin() {
       if (typeof syncLoansMonthlyInterest === 'function' && syncLoansMonthlyInterest(db)) saveDB();
      const activeLoans = Array.isArray(db.loans) ? db.loans : [];
