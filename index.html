@@ -1450,9 +1450,10 @@ const realizedRecords = Array.isArray(db.realizedInterest) ? db.realizedInterest
       const r = Number(document.getElementById('pos-rate').value || 10);
       const m = Number(document.getElementById('pos-term').value || 1);
       if (!p) { document.getElementById('pos-preview').textContent = ''; return; }
-      const total = p * (1 + r / 100);
-      const q = m * 2;
-      document.getElementById('pos-preview').textContent = `Total: ${money(total)} · ${q} quincenas @ ${money(total / q)} each`;
+      const totalInterest = p * (r / 100) * m;
+    const total = p + totalInterest;
+    const q = Math.max(1, m * 2);
+    document.getElementById('pos-preview').textContent = `Total: ${money(total)} · ${q} quincenas @ ${money(total / q)} each`;
     }
 
     function renderPosTab() {
