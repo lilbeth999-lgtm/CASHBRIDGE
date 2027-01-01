@@ -2525,7 +2525,9 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
   store?.gcashBalance ??
   0
 );
-
+const loans = (typeof db !== 'undefined' && Array.isArray(db?.loans))
+  ? db.loans
+  : (typeof loadDB === 'function' ? (loadDB()?.loans || []) : []);
 const activeLoanBalances = (Array.isArray(loans) ? loans : [])
   .filter(l => l && l.status !== 'Paid' && l.status !== 'Archived')
   .reduce((sum, l) => sum + num(l.balance ?? l.remainingBalance ?? l.totalPayable ?? l.total ?? 0), 0);
@@ -2536,12 +2538,8 @@ const totalCollected = num(
   store?.totalCollected ??
   store?.collected ??
   0
-);
-
 const projectedTotal = cashOnHand + activeLoanBalances + totalCollected;
-  );
-
-  const total = cashOnHand + futureReceivables + collectedAmt;
+  const total = projectedTotal;
   const peso = v => (typeof money === 'function'
     ? money(v)
     : '₱' + Number(v || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -2549,8 +2547,8 @@ const projectedTotal = cashOnHand + activeLoanBalances + totalCollected;
   const el = document.getElementById('kpi-projected-total');
   const brk = document.getElementById('kpi-projected-breakdown');
   if (el) el.textContent = peso(total);
-  if (brk) brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(futureReceivables)} · Collected: ${peso(collectedAmt)}`;
-};
+  if (brk) brk.textContent = `Cash: ${peso(cashOnHand)} · Future: ${peso(activeLoanBalances)} · Collected: ${peso(totalCollected)}`;
+});
   </script>
   <!-- FIREBASE CLOUD SYNC MODULE -->
   <script type="module">
