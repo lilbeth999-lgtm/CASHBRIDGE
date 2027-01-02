@@ -2684,7 +2684,7 @@ isApplyingRemote = false;
        const origSaveDB = window.saveDB;
 window.saveDB = function () {
   if (typeof origSaveDB === "function") origSaveDB();
-  if (isApplyingRemote || !auth.currentUser) return;
+  if (!window._cloudHydrated || isApplyingRemote || !auth.currentUser) return;
   const clone = JSON.parse(JSON.stringify(window.db || {}));
   let payload = JSON.stringify(clone);
   const MAX_BYTES = 850000;
