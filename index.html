@@ -1622,7 +1622,12 @@ function remindBorrower(loanId, channel) {
 }
       const grouped = document.getElementById('pos-loans-grouped');
       grouped.innerHTML = TIERS.map(rate => {
-        const items = db.loans.filter(l => Number(l.rate) === rate);
+        const loanPool = (window._cloudHydrated && window.db && Array.isArray(window.db.loans)) ? window.db.loans : (db.loans || []);
+const items = loanPool.filter(l => {
+  const r = Number(l.rate ?? l.interestRate);
+  const effectiveRate = Number.isFinite(r) && r > 0 ? r : (Number(l.principal) > 0 && Number(l.totalInterest) > 0 ? Math.round((Number(l.totalInterest) / Number(l.principal)) * 100) : 0);
+  return effectiveRate === rate;
+});
         return `
           <div class="border border-slate-200 rounded-2xl overflow-hidden">
             <div class="bg-slate-50 px-4 py-2 font-bold text-xs text-slate-700">${getInterestTierLabel(rate)} (${items.length})</div>
