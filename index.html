@@ -897,6 +897,7 @@ function saveDB() {
     return;
   }
   try {
+    if (typeof db !== 'undefined' && db) window.db = db;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch (e) {
     showToast('Storage limit reached. Try smaller ID/Selfie images.');
