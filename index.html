@@ -2513,9 +2513,9 @@ if (typeof renderAdminPOS === 'function') renderAdminPOS();
       updateHeaderAccess();
     });
     window.updateProjectedTotalKPI = function updateProjectedTotalKPI() {
-  const store = (typeof loadDB === 'function' ? loadDB() : null)
-  || ((typeof db !== 'undefined' && db) ? db : window.db)
-  || {};
+ const store = (window._cloudHydrated && window.db && Object.keys(window.db).length)
+  ? window.db
+  : ((typeof db !== 'undefined' && db) ? db : ((typeof loadDB === 'function' ? loadDB() : null) || {}));
   const loans = Array.isArray(store?.loans) ? store.loans : [];
 
   const futureReceivables = loans
