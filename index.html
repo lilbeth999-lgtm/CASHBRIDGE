@@ -3018,13 +3018,26 @@ cbUpdateLoanCalculator();
   if (!loan) return;
   const modal = document.getElementById('modal-borrower-pay');
   if (!modal) return;
+
   document.getElementById('bpay-loan-id').value = loan.id;
   document.getElementById('bpay-loan-info').textContent =
     `Loan: ${money(loan.principal)} · Balance: ${money(loan.balance)} · Status: ${loan.status}`;
+
   const nextUnpaid = (loan.schedule || []).find(s => s.status !== 'Paid');
   const suggested = Math.min(Number(loan.balance || 0), Number(nextUnpaid?.amount || loan.balance || 0));
   document.getElementById('bpay-amount').value = suggested > 0 ? suggested.toFixed(2) : '';
   document.getElementById('bpay-ref').value = '';
+
+  const dateInput = document.getElementById('bpay-date');
+  if (dateInput) {
+    const todayLocal = typeof getLocalDateISO === 'function'
+      ? getLocalDateISO()
+      : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    dateInput.value = nextUnpaid?.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(nextUnpaid.dueDate)
+      ? todayLocal
+      : todayLocal;
+  }
+
   const proofInput = document.getElementById('bpay-proof');
   if (proofInput) proofInput.value = '';
   const preview = document.getElementById('bpay-proof-preview');
@@ -3034,25 +3047,6 @@ cbUpdateLoanCalculator();
   }
   modal.classList.remove('hidden');
 }
-
-function closeBorrowerPayModal() {
-  const modal = document.getElementById('modal-borrower-pay');
-  if (modal) modal.classList.add('hidden');
-}
-
-function copyCashBridgeGCash() {
-  const num = document.getElementById('bpay-gcash-number')?.textContent?.trim() || '';
-  if (!num) return;
-  navigator.clipboard?.writeText(num);
-  if (typeof showToast === 'function') showToast('GCash number copied!');
-}
-
-function previewBorrowerProof(event) {
-  const file = event.target?.files?.[0];
-  const img = document.getElementById('bpay-proof-preview');
-  if (!file || !img) return;
-  const reader = new FileReader();
-  reader.onload = () => {
     img.src = reader.result;
     img.classList.remove('hidden');
   };
