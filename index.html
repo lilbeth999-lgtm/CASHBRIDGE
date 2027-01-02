@@ -892,6 +892,10 @@ function syncLoansMonthlyInterest(db) {
 }
  
 function saveDB() {
+  if (!window._cloudHydrated) {
+    console.warn('Blocked saveDB: waiting for Firestore cashbridge_state/main to load.');
+    return;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch (e) {
@@ -899,9 +903,8 @@ function saveDB() {
   }
 }
 
-if (syncLoansMonthlyInterest(db)) {
-  saveDB();
-}
+// Do NOT run syncLoansMonthlyInterest(db) or saveDB() on initial page load.
+// Only run it manually or after Firestore finishes hydrating.
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -2655,16 +2658,28 @@ const kpiResult = (() => {
   : (typeof window.loadDB === 'function' ? window.loadDB() : (window.db || {}));
 const remote = Object.assign({}, baseDB, JSON.parse(snap.data().payload));
 window.db = remote;
-  const storageKey = (typeof window.STORAGE_KEY === 'string' && window.STORAGE_KEY)
+if (typeof db !== 'undefined') {
+  db = remote;
+}
+window._cloudHydrated = true;
+const storageKey = (typeof window.STORAGE_KEY === 'string' && window.STORAGE_KEY)
   ? window.STORAGE_KEY
   : 'cashbridge_db_v1';
-  localStorage.setItem(storageKey, JSON.stringify(window.db));
-          if (typeof adminUnlocked !== "undefined" && adminUnlocked) renderAllAdmin();
-          else if (typeof renderBorrowerView === "function") renderBorrowerView();
-          isApplyingRemote = false;
-        } else {
-         await setDoc(stateRef, { payload: JSON.stringify(window.db), updatedAt: new Date().toISOString() });
-        }
+localStorage.setItem(storageKey, JSON.stringify(window.db));
+if (typeof adminUnlocked !== "undefined" && adminUnlocked) {
+  renderAllAdmin();
+} else if (typeof renderBorrowerView === "function") {
+  renderBorrowerView();
+}
+if (typeof window.updateProjectedTotalKPI === "function") {
+  window.updateProjectedTotalKPI();
+}
+isApplyingRemote = false;
+} else {
+  // Never let an empty phone session overwrite Firestore automatically
+  console.warn('Firestore cashbridge_state/main has no payload yet; skipping auto-write.');
+  window._cloudHydrated = false;
+}
 
        const origSaveDB = window.saveDB;
 window.saveDB = function () {
