@@ -1622,7 +1622,9 @@ function remindBorrower(loanId, channel) {
 }
       const grouped = document.getElementById('pos-loans-grouped');
       grouped.innerHTML = TIERS.map(rate => {
-        const loanPool = (window._cloudHydrated && window.db && Array.isArray(window.db.loans)) ? window.db.loans : (db.loans || []);
+        const loanPool = (Array.isArray(db?.loans) && db.loans.length >= (window.db?.loans?.length || 0))
+  ? db.loans
+  : ((window._cloudHydrated && Array.isArray(window.db?.loans)) ? window.db.loans : []);
 const items = loanPool.filter(l => {
   const r = Number(l.rate ?? l.interestRate);
   const effectiveRate = Number.isFinite(r) && r > 0 ? r : (Number(l.principal) > 0 && Number(l.totalInterest) > 0 ? Math.round((Number(l.totalInterest) / Number(l.principal)) * 100) : 0);
